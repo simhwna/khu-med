@@ -242,15 +242,16 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 /* 단어 목록 */
 .list-group + .list-group { margin-top: 6px; }
 .group-title { margin: 12px 0 0; padding: 3px 6px; border-radius: var(--radius); background: var(--hover); font-size: var(--body-size); font-weight: 650; }
-.word-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); column-gap: 18px; align-items: baseline; padding: 9px 6px 7px; }
+.word-row { --term-col: 15rem; display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); column-gap: 18px; align-items: baseline; padding: 9px 6px 7px; }
 .word-terms { display: grid; row-gap: 4px; min-width: 0; }
-.term-row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
+.term-row { display: grid; grid-template-columns: minmax(0, var(--term-col)) minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
 .word-k { font-weight: 600; overflow-wrap: anywhere; }
 .word-e { overflow-wrap: anywhere; }
 .word-hint { min-width: 0; }
 .word-row.has-tools { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; }
 .word-tools { align-self: start; margin: -5px -4px -5px 0; }
-.word-panel { grid-column: 2 / -1; display: grid; gap: 6px; margin-top: 8px; }
+/* 펼친 연상법과 등록 버튼은 영어 칸을 건너뛰고 연상법 칸 아래에서 시작한다 */
+.word-panel { grid-column: 2 / -1; display: grid; gap: 6px; margin: 8px 0 0 calc(var(--term-col) + 18px); }
 .word-panel .mn-editor { margin: 0; }
 
 /* 초기화 확인 창 */
@@ -273,7 +274,7 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   .word-row.has-tools .word-k { grid-column: 1; grid-row: 1; }
   .word-row.has-tools .word-tools { grid-column: 2; grid-row: 1; }
   .word-row.has-tools .word-terms, .word-panel { grid-column: 1 / -1; }
-  .word-panel { font-size: var(--caption-size); }
+  .word-panel { margin-left: 0; font-size: var(--caption-size); }
 }
 @media (max-width: 560px), (max-height: 640px) {
   .quiz-header { display: contents; }

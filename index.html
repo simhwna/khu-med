@@ -397,7 +397,7 @@ function kindLabel(w) { const ks = []; for (const t of toks(w.e)) { const k = KI
 function lines(cls, text) { const x = el('span', cls); for (const t of toks(text)) x.append(el('span', 'line', t)); return x; }
 
 /* 함께 만드는 연상법: Firebase Realtime Database에 단어마다 기기(익명 로그인)별 연상법 하나와 좋아요를 저장한다 */
-const FB = (() => { try { const c = JSON.parse(atob('')); return c && c.apiKey && c.databaseURL ? c : null; } catch (error) { return null; } })();
+const FB = (() => { try { const c = JSON.parse(atob('eyJhcGlLZXkiOiJBSXphU3lET181ZmV1ai14Vnl0RmtjQ3RzRTFsSzlTLW5xTEhnTUUiLCJkYXRhYmFzZVVSTCI6Imh0dHBzOi8va2h1LW1lZC1kZWZhdWx0LXJ0ZGIuYXNpYS1zb3V0aGVhc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBwIn0=')); return c && c.apiKey && c.databaseURL ? c : null; } catch (error) { return null; } })();
 const AUTH_KEY = 'medterm-auth-v1', COMM_KEY = 'medterm-comm-v1', AI_LABEL = 'AI가 만든 연상법';
 const NET_FAIL = '연결이 불안정해서 반영하지 못했어요. 잠시 뒤에 다시 해 주세요.';
 const DB = FB ? String(FB.databaseURL).replace(/\/+$/, '') : '';

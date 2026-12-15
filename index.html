@@ -442,12 +442,12 @@ const likedMe = (k, mid) => { const x = likeSet(k, mid); return !!(myUid && x &&
 const userLines = k => (FB && isObj(comm.m[k]) ? Object.entries(comm.m[k]).filter(([, v]) => lineText(v)) : []);
 const myLine = (w, i) => { const T = comm.m[lkey(w, i)]; return FB && myUid && isObj(T) ? lineText(T[myUid]) : ''; };
 const hasMine = w => toks(w.e).some((_, i) => myLine(w, i));
-/* 용어마다 좋아요가 많은 순, 같으면 AI 연상법, 그다음 먼저 등록한 순 */
+/* 용어마다 좋아요가 많은 순, 같으면 사람이 등록한 연상법을 AI보다 먼저, 사람끼리는 최근에 등록한 순 */
 function lineList(w, i) {
   const k = lkey(w, i), out = [];
   if (Array.isArray(w.h) && hasLine(w.h[i])) out.push({ k, mid: 'ai', ai: true, seg: w.h[i], n: likeN(k, 'ai'), at: 0, mine: false });
   for (const [uid, v] of userLines(k)) out.push({ k, mid: uid, ai: false, text: lineText(v), n: likeN(k, uid), at: Number(v.at) || 0, mine: uid === myUid });
-  return out.sort((a, b) => b.n - a.n || (a.ai !== b.ai ? (a.ai ? -1 : 1) : a.at - b.at));
+  return out.sort((a, b) => b.n - a.n || (a.ai !== b.ai ? (a.ai ? 1 : -1) : b.at - a.at));
 }
 const mnAll = w => toks(w.e).map((_, i) => lineList(w, i));
 const otherN = lists => lists.reduce((s, ls) => s + Math.max(0, ls.length - 1), 0);
@@ -553,7 +553,8 @@ function toast(text) {
 }
 /* 다시 그리기: 연상법을 입력하는 중에는 건드리지 않고 다음에 그릴 때 반영한다 */
 function refreshMn() {
-  if (mode === 'exam') return;
+  /* 기출문제 화면은 답안을 건드리지 않도록 해설의 대표 연상법만 바꾼다 */
+  if (mode === 'exam') { for (const b of document.querySelectorAll('#view .card[data-qid]')) { const ex = b.querySelector('.explain'); if (ex) fillExplain(ex, examItem.get(b.dataset.qid)); } return; }
   const a = document.activeElement;
   if (a && a.classList && a.classList.contains('mn-input')) return;
   const fid = a && a.id; renderView(); if (fid) focusId(fid);
@@ -901,6 +902,10 @@ function renderExam(view) {
   s.ids.forEach((id, i) => cards.append(examCard(examItem.get(id), i, s)));
   view.append(cards); examStatus();
 }
+function fillExplain(ex, q) {
+  const w = q && lookupWord(q); ex.textContent = '';
+  if (w) { ex.append(el('span', 'explain-word', `${w.e} · ${w.k}`)); const h = topBox(w, mnAll(w)); if (h) ex.append(h); }
+}
 function examCard(q, i, s) {
   const block = el('article', 'card'); block.dataset.qid = q.id;
   const fs = el('fieldset'), legend = el('legend', 'question'), stem = el('span', 'stem', q.q);
@@ -924,8 +929,7 @@ function examCard(q, i, s) {
     row.append(input, el('span', 'mark')); fs.append(row);
     const ans = el('p', 'answer-line'); ans.append(el('span', 'hint-label', '정답'), el('span', null, q.d)); fs.append(ans);
   }
-  const ex = el('div', 'explain'), w = lookupWord(q);
-  if (w) { ex.append(el('span', 'explain-word', `${w.e} · ${w.k}`)); const h = topBox(w, mnAll(w)); if (h) ex.append(h); }
+  const ex = el('div', 'explain'); fillExplain(ex, q);
   fs.append(ex);
   const footer = el('div', 'question-footer'), button = mk('이 문제 채점', () => gradeOne(), { cls: 'grade-one' });
   gradeOne = () => {

@@ -124,6 +124,12 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .explain { margin: 6px 6px 2px; padding: 6px 10px; border-radius: var(--radius); background: var(--hover); font-size: var(--caption-size); line-height: 1.55; }
 .explain .hint-label { font-size: .8125rem; }
 .explain-word { display: block; margin-bottom: 1px; font-weight: 600; overflow-wrap: anywhere; }
+/* 해설 머리: 단어 오른쪽에 펼치기 버튼을 두고, 단어가 길면 버튼만 다음 줄 오른쪽으로 내린다 */
+.explain-head { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 8px; }
+.explain-head .explain-word { flex: 1 1 auto; min-width: 0; }
+.explain-head .mn-more { margin: -5px -6px -5px auto; }
+.explain .hint-row + .hint-row { margin-top: 6px; }
+.explain .mn-editor { font-size: var(--body-size); }
 .short-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; }
 .short-input { flex: 0 1 26rem; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: inherit; }
 .short-input.correct { background: var(--correct-bg); border-color: var(--correct-line); color: var(--correct); }
@@ -421,6 +427,10 @@ function hintLine(segs, tag = 'span') {
 }
 function hintText(w) { return (w.h || []).map(l => l.map(s => typeof s === 'string' ? s : `${s[0]} ${s[1]}`).join(' + ')).join(' / '); }
 const KIND = t => t.startsWith('-') ? '접미사' : t.endsWith('-') ? '접두사' : t.includes('/') ? '결합형' : '';
+/* 단어 목록은 분류마다 다른 용어의 부품이 되는 접두사, 결합형, 접미사를 이 순서로 먼저 보여 주고, 나머지는 원래 순서를 지킨다 */
+const PART_RANK = { 접두사: 0, 결합형: 1, 접미사: 2 };
+function partRank(w) { for (const t of toks(w.e)) { const k = KIND(t); if (k) return PART_RANK[k]; } return 3; }
+const listOrder = ws => ws.map((w, i) => [partRank(w), i, w]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 function kindLabel(w) { const ks = []; for (const t of toks(w.e)) { const k = KIND(t); if (k && !ks.includes(k)) ks.push(k); } return ks.join(' · '); }
 function lines(cls, text) { const x = el('span', cls); for (const t of toks(text)) x.append(el('span', 'line', t)); return x; }
 /* 한 단어의 여러 뜻은 줄을 바꾸지 않고 / 로 이어 보여 준다. 줄이 넘치면 / 뒤에서 바뀐다 */
@@ -437,7 +447,8 @@ const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const comm = (() => { const c = FB ? readStore(LS, COMM_KEY) : {}; return { m: isObj(c.m) ? c.m : {}, l: isObj(c.l) ? c.l : {}, at: 0 }; })();
 let authMem = FB ? readStore(LS, AUTH_KEY) : {};
 let myUid = authMem.uid || null;
-const mnUI = { copen: new Set(), lopen: new Set(), edit: null, term: 0, draft: '', back: null, busy: false };
+/* where: 기출 해설에서 편집 중인 문제. 같은 단어가 여러 문제에 나와도 고른 문제에만 편집기를 연다 */
+const mnUI = { copen: new Set(), lopen: new Set(), eopen: new Set(), edit: null, term: 0, where: '', draft: '', back: null, busy: false };
 const openSet = () => (mode === 'list' ? mnUI.lopen : mnUI.copen);
 const SVG = {
   heart: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.4 2.9 8.5a3.05 3.05 0 0 1 4.3-4.3l.8.8.8-.8a3.05 3.05 0 0 1 4.3 4.3z"/></svg>',
@@ -457,7 +468,7 @@ const userLines = k => (FB && isObj(comm.m[k]) ? Object.entries(comm.m[k]).filte
 const myLine = (w, i) => { const T = comm.m[lkey(w, i)]; return FB && myUid && isObj(T) ? lineText(T[myUid]) : ''; };
 /* 연상법은 용어마다 따로 등록한다. 편집기는 한 번에 한 용어만 연다 */
 const cleanLine = v => String(v || '').replace(/\s+/g, ' ').trim();
-const editing = (w, i) => mnUI.edit === w.id && mnUI.term === i;
+const editing = (w, i, sc = '') => mnUI.edit === w.id && mnUI.term === i && mnUI.where === sc;
 /* 용어마다 좋아요가 많은 순, 같으면 사람이 등록한 연상법을 AI보다 먼저, 사람끼리는 최근에 등록한 순 */
 function lineList(w, i) {
   const k = lkey(w, i), out = [];
@@ -478,7 +489,7 @@ function lineEl(m, tag = 'span') {
   const t = hintLine(m.seg, tag); t.append(aiMark()); return t;
 }
 /* 연상법 한 줄과 바로 옆의 좋아요 */
-function mnLineRow(m) { const r = el('div', 'mn-line'); r.append(lineEl(m)); const lb = FB ? likeBtn(m) : null; if (lb) r.append(lb); return r; }
+function mnLineRow(m, sc = '') { const r = el('div', 'mn-line'); r.append(lineEl(m)); const lb = FB ? likeBtn(m, sc) : null; if (lb) r.append(lb); return r; }
 /* 기출 해설처럼 좋아요 없이 대표 연상법만 보여 줄 때 */
 function topBox(w, lists, tag = 'div') {
   const ts = toks(w.e), box = el(tag, 'hint');
@@ -567,18 +578,19 @@ function toast(text) {
 }
 /* 다시 그리기: 연상법을 입력하는 중에는 건드리지 않고 다음에 그릴 때 반영한다 */
 function refreshMn() {
-  /* 기출문제 화면은 답안을 건드리지 않도록 해설의 대표 연상법만 바꾼다 */
-  if (mode === 'exam') { for (const b of document.querySelectorAll('#view .card[data-qid]')) { const ex = b.querySelector('.explain'); if (ex) fillExplain(ex, examItem.get(b.dataset.qid)); } return; }
   const a = document.activeElement;
   if (a && a.classList && a.classList.contains('mn-input')) return;
-  const fid = a && a.id; renderView(); if (fid) focusId(fid);
+  const fid = a && a.id; redraw(); if (fid) focusId(fid);
 }
+/* 기출문제 화면은 고른 답과 입력 중인 답을 건드리지 않도록 해설만 다시 채운다 */
+function refillExplains() { for (const b of document.querySelectorAll('#view .card[data-qid]')) { const ex = b.querySelector('.explain'); if (ex) fillExplain(ex, examItem.get(b.dataset.qid)); } }
+function redraw() { if (mode === 'exam') refillExplains(); else renderView(); }
 function ib(cls, icon, label, fn, text) {
   const b = el('button', 'ib ' + cls); b.type = 'button'; b.innerHTML = SVG[icon];
   if (text) b.append(el('span', 'ib-text', text));
   b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); return b;
 }
-function likeBtn(m) {
+function likeBtn(m, sc = '') {
   /* 내 연상법에는 좋아요를 누를 수 없다. 하트는 회색으로 채워 두고, 받은 좋아요가 있으면 수를 보여 준다 */
   if (m.mine) {
     const s = el('span', 'ib mn-like own'), label = `내 연상법 좋아요 ${m.n}개`; s.innerHTML = SVG.heart;
@@ -586,16 +598,18 @@ function likeBtn(m) {
     s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); s.title = label; return s;
   }
   const b = ib('mn-like', 'heart', `좋아요 ${m.n}개`, () => toggleLike(m.k, m.mid), m.n ? String(m.n) : '');
-  b.setAttribute('aria-pressed', String(likedMe(m.k, m.mid))); b.id = `like-${m.k}-${m.mid}`; return b;
+  b.setAttribute('aria-pressed', String(likedMe(m.k, m.mid))); b.id = `like-${sc ? sc + '-' : ''}${m.k}-${m.mid}`; return b;
 }
 function toggleOpen(w, fid) { const o = openSet(); if (o.has(w.id)) o.delete(w.id); else o.add(w.id); renderView(); focusId(fid); }
-function openEditor(w, i, fid) {
-  if (editing(w, i)) { closeEditor(); return; }
-  mnUI.edit = w.id; mnUI.term = i; mnUI.back = fid; mnUI.draft = myLine(w, i);
+function openEditor(w, i, fid, sc = '') {
+  if (editing(w, i, sc)) { closeEditor(); return; }
+  mnUI.edit = w.id; mnUI.term = i; mnUI.where = sc; mnUI.back = fid; mnUI.draft = myLine(w, i);
   if (mode === 'list') mnUI.lopen.add(w.id);
-  renderView(); focusId('mnField');
+  redraw(); focusId('mnField');
 }
-function closeEditor() { const fid = mnUI.back; mnUI.edit = null; mnUI.term = 0; mnUI.draft = ''; renderView(); if (fid) focusId(fid); }
+function closeEditor() { const fid = mnUI.back; mnUI.edit = null; mnUI.term = 0; mnUI.where = ''; mnUI.draft = ''; redraw(); if (fid) focusId(fid); }
+/* 기출 해설 펼치기는 문제마다 따로 기억한다 */
+function toggleExam(q, fid) { const o = mnUI.eopen; if (o.has(q.id)) o.delete(q.id); else o.add(q.id); refillExplains(); focusId(fid); }
 function askDelete(w, i) {
   const ts = toks(w.e), n = likeN(lkey(w, i), myUid);
   askReset(n ? `받은 좋아요 ${n}개도 함께 사라져요.` : '삭제한 연상법은 되돌릴 수 없어요.', async () => {
@@ -622,19 +636,19 @@ function mnEditor(w, i) {
     const btns = [...f.querySelectorAll('button')]; mnUI.busy = true; btns.forEach(x => { x.disabled = true; }); ok.textContent = '저장 중';
     const done = await saveMine(w, i, mnUI.draft); mnUI.busy = false;
     if (!done) { btns.forEach(x => { x.disabled = false; }); ok.textContent = mine ? '저장' : '등록'; ta.focus({ preventScroll: true }); return; }
-    openSet().add(w.id); closeEditor();
+    if (mode !== 'exam') openSet().add(w.id); closeEditor();
   }
   f.addEventListener('submit', e => { e.preventDefault(); submit(); });
   return f;
 }
 /* 용어마다 붙는 연상법 등록 버튼. 그 용어를 편집하는 중이면 버튼 자리에 편집기를 둔다 */
-function termAdd(w, i) {
-  const ts = toks(w.e), mine = !!myLine(w, i), id = `mnAdd-${w.id}-${i}`, label = mine ? '내 연상법 수정' : '내 연상법 등록', b = el('button', 'mn-cta');
+function termAdd(w, i, sc = '') {
+  const ts = toks(w.e), mine = !!myLine(w, i), id = sc ? `exAdd-${sc}-${i}` : `mnAdd-${w.id}-${i}`, label = mine ? '내 연상법 수정' : '내 연상법 등록', b = el('button', 'mn-cta');
   b.type = 'button'; b.id = id; b.innerHTML = SVG[mine ? 'pen' : 'plus']; b.append(el('span', null, label));
   if (ts.length > 1) b.setAttribute('aria-label', `${ts[i]} ${label}`);
-  b.addEventListener('click', () => openEditor(w, i, id)); return b;
+  b.addEventListener('click', () => openEditor(w, i, id, sc)); return b;
 }
-const termEdit = (w, i) => (editing(w, i) ? mnEditor(w, i) : termAdd(w, i));
+const termEdit = (w, i, sc = '') => (editing(w, i, sc) ? mnEditor(w, i) : termAdd(w, i, sc));
 /* 카드 아래 도구: 펼치기 버튼, 용어가 하나인 단어는 등록 버튼도 여기에 둔다.
    펼치면 다른 연상법과 강의자료의 영어 설명이 보인다.
    용어가 여럿이면 용어별 등록 버튼을 펼쳐야 보이므로, 다른 연상법이 없어도 펼치기 버튼을 둔다 */
@@ -642,8 +656,8 @@ function cardTools(w, nOther, withAdd) {
   const t = el('div', 'mn-tools'), def = hasDef(w), needAdd = FB && !withAdd;
   if (nOther || def || needAdd) {
     const open = openSet().has(w.id), act = toks(w.e).every((_, i) => myLine(w, i)) ? '내 연상법 수정' : '내 연상법 등록';
-    const text = [def ? '영어 설명' : '', nOther ? `다른 연상법 ${nOther}` : needAdd ? act : ''].filter(Boolean).join(' · ');
-    const what = [def ? '영어 설명' : '', nOther ? `다른 연상법 ${nOther}개` : needAdd ? `${act} 버튼` : ''].filter(Boolean).join('과 ');
+    const text = [def ? '영어 설명' : '', nOther ? '다른 연상법' : needAdd ? act : ''].filter(Boolean).join(' · ');
+    const what = [def ? '영어 설명' : '', nOther ? '다른 연상법' : needAdd ? `${act} 버튼` : ''].filter(Boolean).join('과 ');
     const b = ib('mn-more', 'chev', `${what} ${open ? '접기' : '보기'}`, () => toggleOpen(w, 'mnMore'), text);
     b.id = 'mnMore'; b.setAttribute('aria-expanded', String(open)); t.append(b);
   }
@@ -653,10 +667,10 @@ function cardTools(w, nOther, withAdd) {
   }
   return t;
 }
-function listTools(w, nOther, def) {
+function listTools(w, def) {
   const t = el('div', 'word-tools'), open = openSet().has(w.id), id = `mnMore-${w.id}`;
   const what = FB ? (def ? '연상법과 영어 설명' : '연상법') : '영어 설명';
-  const b = ib('mn-more', 'chev', `${w.k} ${what} ${open ? '접기' : '펼치기'}`, () => toggleOpen(w, id), nOther ? `+${nOther}` : '');
+  const b = ib('mn-more', 'chev', `${w.k} ${what} ${open ? '접기' : '펼치기'}`, () => toggleOpen(w, id), '');
   b.id = id; b.setAttribute('aria-expanded', String(open)); t.append(b); return t;
 }
 /* 터치 화면에서는 굵은 기본 단어를 누르면 작은 설명을 띄운다 */
@@ -925,16 +939,45 @@ function examStatus() {
 }
 function resetExam() {
   const s = examState(), n = s.answers.size, what = n ? `고른 답 ${n}개와 채점 결과가 지워지고 ` : (s.graded || s.gradedItems.size) ? '채점 결과가 지워지고 ' : '';
-  askReset(`${setOf(examId).name}에서 ${what}문제와 선지 순서${what ? '도' : '가'} 처음대로 돌아가요.`, () => { examStates.delete(examId); renderView(); });
+  askReset(`${setOf(examId).name}에서 ${what}문제와 선지 순서${what ? '도' : '가'} 처음대로 돌아가요.`, () => {
+    const ids = new Set(setOf(examId).items.map(q => q.id)); for (const id of ids) mnUI.eopen.delete(id);
+    if (ids.has(mnUI.where)) { mnUI.edit = null; mnUI.term = 0; mnUI.where = ''; mnUI.draft = ''; }
+    examStates.delete(examId); renderView();
+  });
 }
 function renderExam(view) {
   const s = examState(), cards = el('section', 'cards'); cards.setAttribute('aria-label', '문제');
   s.ids.forEach((id, i) => cards.append(examCard(examItem.get(id), i, s)));
   view.append(cards); examStatus();
 }
+/* 채점한 뒤 보이는 해설. 펼치면 카드처럼 모든 연상법과 좋아요, 영어 설명, 용어별 등록 버튼이 나온다 */
 function fillExplain(ex, q) {
   const w = q && lookupWord(q); ex.textContent = '';
-  if (w) { ex.append(el('span', 'explain-word', `${w.e} · ${w.k}`)); const h = topBox(w, mnAll(w)); if (h) ex.append(h); }
+  if (!w) return;
+  const lists = mnAll(w), def = hasDef(w), tools = FB || def, open = tools && mnUI.eopen.has(q.id), head = el('div', 'explain-head');
+  head.append(el('span', 'explain-word', `${w.e} · ${w.k}`));
+  if (tools) head.append(examTools(q, w, lists, open, def));
+  ex.append(head);
+  const h = open ? openBox(w, lists, q.id) : topBox(w, lists); if (h) ex.append(h);
+}
+function examTools(q, w, lists, open, def) {
+  const nOther = otherN(lists), id = `exMore-${q.id}`, act = toks(w.e).every((_, i) => myLine(w, i)) ? '내 연상법 수정' : '내 연상법 등록';
+  const text = [def ? '영어 설명' : '', nOther ? '다른 연상법' : FB ? act : ''].filter(Boolean).join(' · ');
+  const what = [def ? '영어 설명' : '', nOther ? '다른 연상법' : FB ? `${act} 버튼` : ''].filter(Boolean).join('과 ');
+  const b = ib('mn-more', 'chev', `${what} ${open ? '접기' : '보기'}`, () => toggleExam(q, id), text);
+  b.id = id; b.setAttribute('aria-expanded', String(open)); return b;
+}
+function openBox(w, lists, sc) {
+  const ts = toks(w.e), box = el('div', 'hint');
+  ts.forEach((t, i) => {
+    const de = defEl(w, i); if (!lists[i].length && !de && !FB) return;
+    const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t));
+    for (const m of lists[i]) row.append(mnLineRow(m, sc));
+    if (de) row.append(de);
+    if (FB) row.append(termEdit(w, i, sc));
+    box.append(row);
+  });
+  return box.childNodes.length ? box : null;
 }
 function examCard(q, i, s) {
   const block = el('article', 'card'); block.dataset.qid = q.id;
@@ -1001,7 +1044,7 @@ function gradeExam() {
 function renderList(view) {
   const q = list.q.trim(), ql = q.toLowerCase(), qn = norm(q);
   if (!q) {
-    const pool = inChapter(chapter), box = el('div', 'cards');
+    const pool = listOrder(inChapter(chapter)), box = el('div', 'cards');
     setStatus(`${pool.length}개`, '');
     for (const w of pool) box.append(wordRow(w));
     view.append(box); return;
@@ -1011,7 +1054,7 @@ function renderList(view) {
   if (!pool.length) { view.append(el('p', 'quiz-notice', '찾는 단어가 없어요.')); return; }
   const frag = document.createDocumentFragment();
   for (const ci of [chapter, ...CH.map((_, i) => i).filter(i => i !== chapter)]) {
-    const ws = pool.filter(w => w.c === ci); if (!ws.length) continue;
+    const ws = listOrder(pool.filter(w => w.c === ci)); if (!ws.length) continue;
     const sec = el('section', 'list-group'), box = el('div', 'cards');
     sec.append(el('h2', 'group-title', `${CH[ci].name} · ${ws.length}`));
     for (const w of ws) box.append(wordRow(w));
@@ -1020,7 +1063,7 @@ function renderList(view) {
   view.append(frag);
 }
 function wordRow(w) {
-  const lists = mnAll(w), nOther = otherN(lists), def = hasDef(w), tools = FB || def;
+  const lists = mnAll(w), def = hasDef(w), tools = FB || def;
   const row = el('article', 'card word-row' + (tools ? ' has-tools' : '')), terms = el('div', 'word-terms');
   const open = tools && openSet().has(w.id);
   toks(w.e).forEach((t, i) => {
@@ -1031,18 +1074,18 @@ function wordRow(w) {
     tr.append(el('div', 'word-e', t), side); terms.append(tr);
   });
   row.append(el('div', 'word-k', w.k), terms);
-  if (tools) row.append(listTools(w, nOther, def));
+  if (tools) row.append(listTools(w, def));
   return row;
 }
 
 /* 시작 */
 for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => {
   if (mode === b.dataset.mode) return;
-  mode = b.dataset.mode; mnUI.edit = null; mnUI.term = 0; mnUI.draft = '';
+  mode = b.dataset.mode; mnUI.edit = null; mnUI.term = 0; mnUI.where = ''; mnUI.draft = '';
   try { history.replaceState(null, '', '#' + mode); } catch (error) { /* 무시 */ }
   renderAll(); window.scrollTo(0, 0);
 });
-window.addEventListener('hashchange', () => { const m = location.hash.slice(1); if (MODES.includes(m) && m !== mode) { mode = m; mnUI.edit = null; mnUI.term = 0; mnUI.draft = ''; renderAll(); window.scrollTo(0, 0); } });
+window.addEventListener('hashchange', () => { const m = location.hash.slice(1); if (MODES.includes(m) && m !== mode) { mode = m; mnUI.edit = null; mnUI.term = 0; mnUI.where = ''; mnUI.draft = ''; renderAll(); window.scrollTo(0, 0); } });
 $('toolbar').hidden = false;
 renderAll();
 if (FB) {

@@ -197,14 +197,6 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .mn-ed-title { margin: 0; font-size: var(--caption-size); font-weight: 650; }
 .mn-field { display: grid; gap: 3px; }
 .mn-term { color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
-.mn-terms { display: flex; flex-wrap: wrap; gap: 6px; }
-.mn-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 32px; padding: 3px 12px; border: 1px solid var(--edge); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: .8125rem; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
-.mn-chip[aria-pressed=true] { border-color: var(--accent); background: var(--pale); color: var(--accent); font-weight: 600; }
-@media (hover: hover) { .mn-chip:hover:not([aria-pressed=true]):not(:disabled) { background: var(--hover); color: var(--ink); } }
-.mn-chip:disabled { cursor: default; opacity: .6; }
-.mn-chip-text { min-width: 0; }
-.mn-chip-mark { display: inline-flex; flex: none; }
-.mn-chip-mark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mn-input { display: block; width: 100%; min-height: 3.4em; padding: 7px 10px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: inherit; line-height: 1.5; resize: vertical; }
 .mn-input::placeholder { color: #8f8c86; }
 .mn-note { margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.45; }
@@ -218,6 +210,11 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .mn-save:disabled::before { background: #b9706b; border-color: #b9706b; }
 .mn-cta { display: inline-flex; align-items: center; gap: 5px; justify-self: start; min-height: 32px; padding: 0 12px 0 9px; border: 1px dashed var(--edge); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: .8125rem; cursor: pointer; }
 @media (hover: hover) { .mn-cta:hover { background: var(--hover); color: var(--ink); } }
+.word-hint .mn-cta, .hint-row .mn-cta { margin-top: 5px; }
+.term-block .mn-cta { margin-top: 2px; }
+.term-block .mn-editor { align-self: stretch; margin: 2px 0 0; }
+.word-hint .mn-editor, .hint-row .mn-editor { margin: 6px 0 2px; }
+.flash-card .hint-row + .hint-row { margin-top: 8px; }
 .toast { position: fixed; left: 50%; bottom: 18px; z-index: 20; max-width: min(92vw, 26rem); padding: 9px 16px; border-radius: 999px; background: #2b2a28; color: #ffffff; font-size: var(--caption-size); line-height: 1.4; text-align: center; opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .18s, transform .18s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .tag-again { background: var(--incorrect-bg); color: var(--incorrect); }
@@ -257,8 +254,6 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .word-row.has-tools { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; }
 .word-tools { align-self: start; margin: -5px -4px -5px 0; }
 /* 펼친 연상법과 등록 버튼은 영어 칸을 건너뛰고 연상법 칸 아래에서 시작한다 */
-.word-panel { grid-column: 2 / -1; display: grid; gap: 6px; margin: 8px 0 0 calc(var(--term-col) + 18px); }
-.word-panel .mn-editor { margin: 0; }
 
 /* 초기화 확인 창 */
 .modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(34, 34, 34, .32); }
@@ -281,8 +276,7 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   .word-row.has-tools { grid-template-columns: minmax(0, 1fr) auto; }
   .word-row.has-tools .word-k { grid-column: 1; grid-row: 1; }
   .word-row.has-tools .word-tools { grid-column: 2; grid-row: 1; }
-  .word-row.has-tools .word-terms, .word-panel { grid-column: 1 / -1; }
-  .word-panel { margin-left: 0; font-size: var(--caption-size); }
+  .word-row.has-tools .word-terms { grid-column: 1 / -1; }
 }
 @media (max-width: 560px), (max-height: 640px) {
   .quiz-header { display: contents; }
@@ -429,7 +423,7 @@ const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const comm = (() => { const c = FB ? readStore(LS, COMM_KEY) : {}; return { m: isObj(c.m) ? c.m : {}, l: isObj(c.l) ? c.l : {}, at: 0 }; })();
 let authMem = FB ? readStore(LS, AUTH_KEY) : {};
 let myUid = authMem.uid || null;
-const mnUI = { copen: new Set(), lopen: new Set(), edit: null, term: 0, draft: [], back: null, busy: false };
+const mnUI = { copen: new Set(), lopen: new Set(), edit: null, term: 0, draft: '', back: null, busy: false };
 const openSet = () => (mode === 'list' ? mnUI.lopen : mnUI.copen);
 const SVG = {
   heart: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.4 2.9 8.5a3.05 3.05 0 0 1 4.3-4.3l.8.8.8-.8a3.05 3.05 0 0 1 4.3 4.3z"/></svg>',
@@ -447,10 +441,9 @@ const likeN = (k, mid) => { const x = likeSet(k, mid); return x ? Object.keys(x)
 const likedMe = (k, mid) => { const x = likeSet(k, mid); return !!(myUid && x && x[myUid]); };
 const userLines = k => (FB && isObj(comm.m[k]) ? Object.entries(comm.m[k]).filter(([, v]) => lineText(v)) : []);
 const myLine = (w, i) => { const T = comm.m[lkey(w, i)]; return FB && myUid && isObj(T) ? lineText(T[myUid]) : ''; };
-/* 용어가 여럿이면 용어마다 따로 등록한다. 모든 용어에 내 연상법이 있을 때만 수정 버튼으로 바뀐다 */
-const allMine = w => toks(w.e).every((_, i) => myLine(w, i));
+/* 연상법은 용어마다 따로 등록한다. 편집기는 한 번에 한 용어만 연다 */
 const cleanLine = v => String(v || '').replace(/\s+/g, ' ').trim();
-const dirtyLine = (w, i) => { const t = cleanLine(mnUI.draft[i]); return !!t && t !== myLine(w, i); };
+const editing = (w, i) => mnUI.edit === w.id && mnUI.term === i;
 /* 용어마다 좋아요가 많은 순, 같으면 사람이 등록한 연상법을 AI보다 먼저, 사람끼리는 최근에 등록한 순 */
 function lineList(w, i) {
   const k = lkey(w, i), out = [];
@@ -578,89 +571,70 @@ function likeBtn(m) {
   b.setAttribute('aria-pressed', String(likedMe(m.k, m.mid))); b.id = `like-${m.k}-${m.mid}`; return b;
 }
 function toggleOpen(w, fid) { const o = openSet(); if (o.has(w.id)) o.delete(w.id); else o.add(w.id); renderView(); focusId(fid); }
-function openEditor(w, fid) {
-  if (mnUI.edit === w.id) { closeEditor(); return; }
-  const ts = toks(w.e), empty = ts.findIndex((_, i) => !myLine(w, i));
-  mnUI.edit = w.id; mnUI.back = fid; mnUI.term = empty < 0 ? 0 : empty; mnUI.draft = ts.map((_, i) => myLine(w, i));
+function openEditor(w, i, fid) {
+  if (editing(w, i)) { closeEditor(); return; }
+  mnUI.edit = w.id; mnUI.term = i; mnUI.back = fid; mnUI.draft = myLine(w, i);
   if (mode === 'list') mnUI.lopen.add(w.id);
   renderView(); focusId('mnField');
 }
-function closeEditor() { const fid = mnUI.back; mnUI.edit = null; mnUI.term = 0; mnUI.draft = []; renderView(); if (fid) focusId(fid); }
+function closeEditor() { const fid = mnUI.back; mnUI.edit = null; mnUI.term = 0; mnUI.draft = ''; renderView(); if (fid) focusId(fid); }
 function askDelete(w, i) {
   const ts = toks(w.e), n = likeN(lkey(w, i), myUid);
   askReset(n ? `받은 좋아요 ${n}개도 함께 사라져요.` : '삭제한 연상법은 되돌릴 수 없어요.', async () => {
     if (await deleteMine(w, i)) closeEditor();
   }, { title: ts.length > 1 ? `${ts[i]} 연상법을 삭제할까요?` : '내 연상법을 삭제할까요?', yes: '삭제' });
 }
-/* 편집기는 용어 하나만 다룬다. 용어가 여럿이면 위에서 용어를 고르고, 고른 용어만 저장하거나 삭제한다 */
-function mnEditor(w) {
-  const ts = toks(w.e), multi = ts.length > 1, i = Math.min(Math.max(mnUI.term || 0, 0), ts.length - 1), mine = !!myLine(w, i);
+function mnEditor(w, i) {
+  const ts = toks(w.e), multi = ts.length > 1, mine = !!myLine(w, i);
   const f = el('form', 'mn-editor'), title = mine ? '내 연상법 수정' : '내 연상법 등록';
-  f.noValidate = true; f.setAttribute('aria-label', title); f.append(el('p', 'mn-ed-title', title));
-  if (multi) {
-    const g = el('div', 'mn-terms'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', '연상법을 적을 용어');
-    ts.forEach((t, j) => {
-      const has = !!myLine(w, j), b = el('button', 'mn-chip'), label = has ? `${t}, 내 연상법 있음` : t;
-      b.type = 'button'; b.id = `mnTerm${j}`; b.setAttribute('aria-pressed', String(j === i)); b.setAttribute('aria-label', label); b.title = label;
-      b.append(el('span', 'mn-chip-text', t));
-      if (has) { const c = el('span', 'mn-chip-mark'); c.innerHTML = SVG.check; b.append(c); }
-      b.addEventListener('click', () => { if (mnUI.busy || j === mnUI.term) return; mnUI.term = j; f.replaceWith(mnEditor(w)); focusId('mnField'); });
-      g.append(b);
-    });
-    f.append(g);
-  }
+  f.noValidate = true; f.setAttribute('aria-label', multi ? `${ts[i]} ${title}` : title); f.append(el('p', 'mn-ed-title', title));
   const lab = el('label', 'mn-field'), ta = el('textarea', 'mn-input');
   ta.setAttribute('aria-label', `${multi ? ts[i] : w.k} 연상법`);
-  ta.id = 'mnField'; ta.rows = 2; ta.maxLength = 100; ta.value = mnUI.draft[i] || ''; ta.placeholder = '이 용어를 쉽게 외우는 나만의 연상법';
-  ta.addEventListener('input', () => { mnUI.draft[i] = ta.value; });
-  ta.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
-    else if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
-  });
+  ta.id = 'mnField'; ta.rows = 2; ta.maxLength = 100; ta.value = mnUI.draft || ''; ta.placeholder = '이 용어를 쉽게 외우는 나만의 연상법';
+  ta.addEventListener('input', () => { mnUI.draft = ta.value; });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
+  f.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); closeEditor(); } });
   lab.append(ta); f.append(lab);
-  f.append(el('p', 'mn-note', multi ? '기기마다 용어별로 하나씩 따로 등록할 수 있고, 등록한 연상법은 모두에게 보여요.' : '기기마다 단어별로 하나씩 등록할 수 있고, 등록한 연상법은 모두에게 보여요.'));
+  f.append(el('p', 'mn-note', multi ? '기기마다 용어별로 하나씩 등록할 수 있고, 등록한 연상법은 모두에게 보여요.' : '기기마다 단어별로 하나씩 등록할 수 있고, 등록한 연상법은 모두에게 보여요.'));
   const acts = el('div', 'mn-actions'), ok = el('button', 'action mn-save', mine ? '저장' : '등록'); ok.type = 'submit';
   if (mine) acts.append(mk('삭제', () => askDelete(w, i), { cls: 'danger mn-del', id: 'mnDelete' }));
   acts.append(mk('취소', closeEditor, { cls: 'mn-cancel' }), ok); f.append(acts);
   async function submit() {
     if (mnUI.busy) return;
-    const btns = [...f.querySelectorAll('button')]; mnUI.busy = true; btns.forEach(b => { b.disabled = true; }); ok.textContent = '저장 중';
-    const done = await saveMine(w, i, mnUI.draft[i]); mnUI.busy = false;
-    if (!done) { btns.forEach(b => { b.disabled = false; }); ok.textContent = mine ? '저장' : '등록'; return; }
-    openSet().add(w.id); mnUI.draft[i] = myLine(w, i);
-    /* 다른 용어에 적어 두고 아직 저장하지 않은 연상법이 있으면 그 용어로 넘어간다 */
-    const next = ts.findIndex((_, j) => j !== i && dirtyLine(w, j));
-    if (next < 0) { closeEditor(); return; }
-    mnUI.term = next; renderView(); focusId('mnField');
+    const btns = [...f.querySelectorAll('button')]; mnUI.busy = true; btns.forEach(x => { x.disabled = true; }); ok.textContent = '저장 중';
+    const done = await saveMine(w, i, mnUI.draft); mnUI.busy = false;
+    if (!done) { btns.forEach(x => { x.disabled = false; }); ok.textContent = mine ? '저장' : '등록'; ta.focus({ preventScroll: true }); return; }
+    openSet().add(w.id); closeEditor();
   }
   f.addEventListener('submit', e => { e.preventDefault(); submit(); });
   return f;
 }
-function cardTools(w, nOther) {
+/* 용어마다 붙는 연상법 등록 버튼. 그 용어를 편집하는 중이면 버튼 자리에 편집기를 둔다 */
+function termAdd(w, i) {
+  const ts = toks(w.e), mine = !!myLine(w, i), id = `mnAdd-${w.id}-${i}`, label = mine ? '내 연상법 수정' : '내 연상법 등록', b = el('button', 'mn-cta');
+  b.type = 'button'; b.id = id; b.innerHTML = SVG[mine ? 'pen' : 'plus']; b.append(el('span', null, label));
+  if (ts.length > 1) b.setAttribute('aria-label', `${ts[i]} ${label}`);
+  b.addEventListener('click', () => openEditor(w, i, id)); return b;
+}
+const termEdit = (w, i) => (editing(w, i) ? mnEditor(w, i) : termAdd(w, i));
+/* 카드 아래 도구: 다른 연상법 펼치기, 용어가 하나인 단어는 등록 버튼도 여기에 둔다 */
+function cardTools(w, nOther, withAdd) {
   const t = el('div', 'mn-tools');
   if (nOther) {
     const open = openSet().has(w.id), b = ib('mn-more', 'chev', `다른 연상법 ${nOther}개 ${open ? '접기' : '보기'}`, () => toggleOpen(w, 'mnMore'), `다른 연상법 ${nOther}`);
     b.id = 'mnMore'; b.setAttribute('aria-expanded', String(open)); t.append(b);
   }
-  const mine = allMine(w), add = ib('mn-add', mine ? 'pen' : 'plus', mine ? '내 연상법 수정' : '내 연상법 등록', () => openEditor(w, 'mnAdd'));
-  add.id = 'mnAdd'; add.setAttribute('aria-expanded', String(mnUI.edit === w.id)); t.append(add); return t;
+  if (withAdd) {
+    const mine = !!myLine(w, 0), add = ib('mn-add', mine ? 'pen' : 'plus', mine ? '내 연상법 수정' : '내 연상법 등록', () => openEditor(w, 0, 'mnAdd'));
+    add.id = 'mnAdd'; add.setAttribute('aria-expanded', String(editing(w, 0))); t.append(add);
+  }
+  return t;
 }
 function listTools(w, nOther) {
   const t = el('div', 'word-tools'), open = openSet().has(w.id), id = `mnMore-${w.id}`;
   const b = ib('mn-more', 'chev', `${w.k} 연상법 ${open ? '접기' : '펼치기'}`, () => toggleOpen(w, id), nOther ? `+${nOther}` : '');
   b.id = id; b.setAttribute('aria-expanded', String(open)); t.append(b); return t;
 }
-function listPanel(w) {
-  const p = el('div', 'word-panel');
-  if (mnUI.edit === w.id) p.append(mnEditor(w));
-  else {
-    const mine = allMine(w), id = `mnAdd-${w.id}`, b = el('button', 'mn-cta'); b.type = 'button'; b.id = id;
-    b.innerHTML = SVG[mine ? 'pen' : 'plus']; b.append(el('span', null, mine ? '내 연상법 수정' : '내 연상법 등록'));
-    b.addEventListener('click', () => openEditor(w, id)); p.append(b);
-  }
-  return p;
-}
-
 /* 터치 화면에서는 굵은 기본 단어를 누르면 작은 설명을 띄운다 */
 const noHover = window.matchMedia ? window.matchMedia('(hover: none)') : { matches: false };
 let tipEl = null, tipTimer = 0;
@@ -860,21 +834,22 @@ function renderCards(view) {
   box.append(btn);
   if (card.flipped) {
     /* 좋아요 버튼을 연상법 옆에 두려고 뒷면은 카드 버튼 밖에 그린다. 빈 곳을 누르면 다시 뒤집힌다 */
-    const back = el('div', 'flash-back');
+    const back = el('div', 'flash-back'), perTerm = FB && ts.length > 1;
     if (k2e) {
       back.append(el('span', 'flash-side', '의학용어'));
-      ts.forEach((t, i) => { const blk = el('div', 'term-block'); blk.append(el('span', 'flash-answer', t)); for (const m of shownLines(w, lists[i])) blk.append(mnLineRow(m)); back.append(blk); });
+      ts.forEach((t, i) => { const blk = el('div', 'term-block'); blk.append(el('span', 'flash-answer', t)); for (const m of shownLines(w, lists[i])) blk.append(mnLineRow(m)); if (perTerm) blk.append(termEdit(w, i)); back.append(blk); });
     } else {
       back.append(el('span', 'flash-side', '뜻'), means('flash-answer', w.k));
       const hb = el('div', 'hint');
-      ts.forEach((t, i) => { if (!lists[i][0]) return; const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t)); for (const m of shownLines(w, lists[i])) row.append(mnLineRow(m)); hb.append(row); });
+      ts.forEach((t, i) => { if (!lists[i][0] && !perTerm) return; const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t)); for (const m of shownLines(w, lists[i])) row.append(mnLineRow(m)); if (perTerm) row.append(termEdit(w, i)); hb.append(row); });
       if (hb.childNodes.length) back.append(hb);
     }
-    back.addEventListener('click', e => { if (!tapOnBase(e) && !e.target.closest('button, .mn-like')) flipCard(); });
+    back.addEventListener('click', e => { if (!tapOnBase(e) && !e.target.closest('button, .mn-like, .mn-editor')) flipCard(); });
     box.append(back);
     const years = Array.isArray(w.y) && w.y.length ? el('span', 'flash-years', `기출 ${w.y.join(' · ')}`) : null;
-    if (years || FB) { const foot = el('div', 'flash-foot' + (FB ? '' : ' solo')); foot.append(years || el('span')); if (FB) foot.append(cardTools(w, nOther)); box.append(foot); }
-    if (FB && mnUI.edit === w.id) box.append(mnEditor(w));
+    const tools = FB ? cardTools(w, nOther, !perTerm) : null, hasTools = !!(tools && tools.childNodes.length);
+    if (years || hasTools) { const foot = el('div', 'flash-foot' + (FB ? '' : ' solo')); foot.append(years || el('span')); if (hasTools) foot.append(tools); box.append(foot); }
+    if (FB && !perTerm && editing(w, 0)) box.append(mnEditor(w, 0));
   }
   const judge = el('div', 'flash-row two');
   judge.append(mk('다시 볼래요', () => judgeCard(false), { cls: 'judge-again' }), mk('외웠어요', () => judgeCard(true), { cls: 'judge-got' }));
@@ -1010,24 +985,26 @@ function renderList(view) {
 function wordRow(w) {
   const lists = mnAll(w), nOther = otherN(lists);
   const row = el('article', 'card word-row' + (FB ? ' has-tools' : '')), terms = el('div', 'word-terms');
+  const open = FB && openSet().has(w.id);
   toks(w.e).forEach((t, i) => {
     const tr = el('div', 'term-row'), side = el('div', 'word-hint');
     for (const m of shownLines(w, lists[i])) side.append(mnLineRow(m));
+    if (open) side.append(termEdit(w, i));
     tr.append(el('div', 'word-e', t), side); terms.append(tr);
   });
   row.append(el('div', 'word-k', w.k), terms);
-  if (FB) { row.append(listTools(w, nOther)); if (openSet().has(w.id)) row.append(listPanel(w)); }
+  if (FB) row.append(listTools(w, nOther));
   return row;
 }
 
 /* 시작 */
 for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => {
   if (mode === b.dataset.mode) return;
-  mode = b.dataset.mode; mnUI.edit = null; mnUI.term = 0; mnUI.draft = [];
+  mode = b.dataset.mode; mnUI.edit = null; mnUI.term = 0; mnUI.draft = '';
   try { history.replaceState(null, '', '#' + mode); } catch (error) { /* 무시 */ }
   renderAll(); window.scrollTo(0, 0);
 });
-window.addEventListener('hashchange', () => { const m = location.hash.slice(1); if (MODES.includes(m) && m !== mode) { mode = m; mnUI.edit = null; mnUI.term = 0; mnUI.draft = []; renderAll(); window.scrollTo(0, 0); } });
+window.addEventListener('hashchange', () => { const m = location.hash.slice(1); if (MODES.includes(m) && m !== mode) { mode = m; mnUI.edit = null; mnUI.term = 0; mnUI.draft = ''; renderAll(); window.scrollTo(0, 0); } });
 $('toolbar').hidden = false;
 renderAll();
 if (FB) {

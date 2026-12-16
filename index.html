@@ -56,8 +56,8 @@ h1 { margin: 0; padding: 3px 6px; border-radius: var(--radius); background: var(
 .score { color: var(--correct); font-weight: 650; }
 
 /* 탭 */
-.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 2px; border-bottom: 1px solid var(--line); }
-.tab { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--tap); margin: 0 0 -1px; padding: 6px 4px 3px; border: 0; border-bottom: 3px solid transparent; border-radius: var(--radius) var(--radius) 0 0; background: none; color: var(--muted); font-size: var(--body-size); font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+.tab { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--tap); margin: 0 0 -1px; padding: 6px 4px 3px; border: 0; border-bottom: 3px solid transparent; border-radius: var(--radius) var(--radius) 0 0; background: none; color: var(--muted); font-size: var(--body-size); font-weight: 600; text-align: center; line-height: 1.25; }
 @media (hover: hover) { .tab:hover { background: var(--hover); color: var(--ink); } }
 .tab[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--accent); }
 .tab:focus-visible { outline-offset: -2px; }
@@ -123,6 +123,59 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .source-image { display: block; max-width: 100%; height: auto; margin: 8px 0; }
 .color-image { width: min(100%, 420px); border-radius: var(--radius); }
 .quiz-notice { margin: 10px 0 0; padding: 6px; color: var(--muted); font-size: var(--caption-size); }
+
+/* 단어별 퀴즈 */
+.word-quiz { max-width: 720px; margin: 0 auto; padding: 16px 12px 24px; }
+.vq-box { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 10px; }
+.vq-title, .vq-prompt { margin: 0; font-size: clamp(1.35rem, 3vw, 1.75rem); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.vq-copy { margin: 6px 0 0; color: var(--muted); }
+.vq-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.vq-field { display: grid; min-width: 0; gap: 6px; font-size: var(--caption-size); font-weight: 600; }
+.vq-select { min-width: 0; width: 100%; min-height: var(--tap); padding: 6px 8px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: var(--body-size)/1.4 var(--font); }
+.vq-note { margin: 12px 0 0; color: var(--muted); font-size: var(--caption-size); }
+.vq-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.vq-actions .action { min-width: 6rem; width: auto; padding: 7px 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); }
+.vq-actions .action::before { display: none; }
+.vq-actions .vq-primary:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 650; }
+.vq-actions .action:disabled { background: var(--hover); border-color: var(--line); }
+@media (hover: hover) {
+  .vq-actions .action:hover:not(:disabled) { background: var(--hover); }
+  .vq-actions .vq-primary:hover:not(:disabled) { background: #7d211c; }
+  .vq-choice:hover:not(:disabled) { background: var(--hover); border-color: var(--accent); }
+}
+.vq-type { margin: 0 0 5px; color: var(--accent); font-size: var(--caption-size); font-weight: 650; }
+.vq-choices { display: grid; gap: 6px; margin-top: 16px; }
+.vq-choice { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: var(--tap); min-width: 0; padding: 8px 10px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); color: var(--ink); text-align: left; line-height: 1.4; }
+.vq-choice:disabled { opacity: 1; cursor: default; }
+.vq-choice:disabled:not(.vq-right):not(.vq-wrong) { border-color: var(--line); }
+.vq-num { color: var(--muted); text-align: center; font-size: var(--caption-size); font-variant-numeric: tabular-nums; }
+.vq-choice-text, .vq-review-item h4, .vq-review-answers dd { min-width: 0; overflow-wrap: anywhere; }
+.vq-mark { font-size: var(--caption-size); font-weight: 650; white-space: nowrap; }
+.vq-right { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); }
+.vq-wrong { background: var(--incorrect-bg); border-color: var(--incorrect); color: var(--incorrect); }
+.vq-question-actions { justify-content: flex-end; }
+.vq-feedback { flex: 1 1 175px; margin: 0; font-size: var(--caption-size); font-weight: 600; }
+.vq-good { color: var(--correct); }
+.vq-bad { color: var(--incorrect); }
+.vq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
+.vq-stat { min-width: 0; padding: 9px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: #f9f8f7; text-align: center; }
+.vq-stat dt, .vq-review-answers dt { color: var(--muted); font-size: var(--caption-size); }
+.vq-stat dd { margin: 2px 0 0; font-size: clamp(1.1rem, 3vw, 1.4rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.vq-review-title { margin: 20px 0 4px; font-size: 1.125rem; }
+.vq-review { margin: 0; padding: 0; list-style: none; }
+.vq-review-item { padding: 10px 0; border-top: 1px solid var(--line); }
+.vq-review-item h4 { margin: 0 0 4px; font-size: var(--body-size); }
+.vq-review-answers { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 2px 10px; margin: 0; }
+.vq-review-answers dd { margin: 0; }
+@media (max-width: 560px) {
+  .tab { font-size: var(--caption-size); }
+  .word-quiz { padding-inline: 4px; padding-top: 10px; }
+  .vq-box { padding: 14px; }
+  .vq-settings { gap: 8px; margin-top: 16px; }
+  .vq-choices { margin-top: 12px; }
+  .vq-choice { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; padding-inline: 7px; }
+}
+@media (forced-colors: active) { .vq-right, .vq-wrong { border: 2px solid CanvasText; } }
 .note { display: block; margin-top: 1px; color: var(--muted); font-size: var(--caption-size); font-weight: 400; }
 .explain { margin: 6px 6px 2px; padding: 6px 10px; border-radius: var(--radius); background: var(--hover); font-size: var(--caption-size); line-height: 1.55; }
 .explain .hint-label { font-size: .8125rem; }
@@ -335,7 +388,7 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 
 </style></head><body>
 <main><header class="quiz-header"><div class="top"><h1 id="title">의학용어 기말 준비 사이트</h1><a class="game-link" href="rain/" title="의학용어 산성비 게임">산성비</a></div>
-<nav class="modes" aria-label="학습 방식"><button type="button" class="tab" data-mode="cards">단어 카드</button><button type="button" class="tab" data-mode="exam">기출문제</button><button type="button" class="tab" data-mode="list">단어 목록</button></nav>
+<nav class="modes" aria-label="학습 방식"><button type="button" class="tab" data-mode="cards">단어 카드</button><button type="button" class="tab" data-mode="quiz">단어별 퀴즈</button><button type="button" class="tab" data-mode="exam">기출문제</button><button type="button" class="tab" data-mode="list">단어 목록</button></nav>
 <div class="toolbar" id="toolbar" hidden><div class="chapter-line" id="chapterLine"></div><div class="controls" id="controls"></div></div></header>
 <p class="quiz-notice" id="notice" role="status" hidden></p>
 <noscript><p class="quiz-notice">사이트를 열려면 자바스크립트를 켜 주세요.</p></noscript>
@@ -363,7 +416,7 @@ const SETS = [
   ...CH.map((c, i) => ({ id: `c${i}`, name: c.name, items: EXAMS.flatMap(ex => ex.items.filter(q => q.c === i)), byCh: true })).filter((x, i) => i > 0 && x.items.length),
 ];
 const setOf = id => SETS.find(x => x.id === id) || SETS[0];
-const MODES = ['cards', 'exam', 'list'];
+const MODES = ['cards', 'quiz', 'exam', 'list'];
 const KEY = 'medterm-final-v1', SKEY = 'medterm-final-session-v1';
 function storage(name) { try { const s = window[name], t = '__medterm'; s.setItem(t, t); s.removeItem(t); return s; } catch (error) { return null; } }
 const LS = storage('localStorage'), SS = storage('sessionStorage');
@@ -657,6 +710,7 @@ function toast(text) {
 }
 /* 다시 그리기: 연상법을 입력하는 중에는 건드리지 않고 다음에 그릴 때 반영한다 */
 function refreshMn() {
+  if (mode === 'quiz') return;
   const a = document.activeElement;
   if (a && a.classList && a.classList.contains('mn-input')) return;
   const fid = a && a.id; redraw(); if (fid) focusId(fid);
@@ -852,6 +906,9 @@ function renderToolbar() {
       mk('기록 초기화', resetKnown, { id: 'cardReset' }));
     /* 모르는 것만: 다시 볼래요로 표시한 카드가 있을 때만 보인다 */
     if (card.unknownOnly || againIn(chapter)) ctr.append(mk('모르는 것만', () => { card.unknownOnly = !card.unknownOnly; save(); renderAll(); focusId($('unknownOnly') ? 'unknownOnly' : 'cardReset'); }, { id: 'unknownOnly', toggle: true, pressed: card.unknownOnly, cls: 'toggle' }));
+  } else if (mode === 'quiz') {
+    const run = vocabularyRuns.get(chapter);
+    if (run && run.pos < run.items.length) ctr.append(mk('그만 풀기', exitVocabularyQuiz, { id: 'vqExit' }));
   } else if (mode === 'exam') {
     ctr.append(
       mk('선지 섞기', () => { const s = examState(); if (s.graded) return; for (const id of s.ids) { const q = examItem.get(id); if (q.o) s.orders.set(id, shuffled(s.orders.get(id) || q.o.map((_, k) => k))); } renderView(); }, { id: 'shuffleOptions' }),
@@ -864,6 +921,7 @@ function renderToolbar() {
 function renderView() {
   const view = $('view'); view.replaceChildren();
   if (mode === 'cards') renderCards(view);
+  else if (mode === 'quiz') renderVocabularyQuiz(view);
   else if (mode === 'exam') renderExam(view);
   else renderList(view);
 }
@@ -993,6 +1051,220 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { e.preventDefault(); prevCard(); }
   else if (e.key === '1') { e.preventDefault(); judgeCard(false); }
   else if (e.key === '2') { e.preventDefault(); judgeCard(true); }
+});
+
+/* 단어별 퀴즈: 같은 분류·유형을 우선하고, 유형이 같은 안전한 보기만 쓴다 */
+const QUIZ_TERM = '의학용어';
+const quizKey = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// 교재 안에서 다르게 적힌 동의어나 범위가 겹치는 용어도 별개의 보기로 쓰지 않는다.
+const quizEquivalentGlosses = [
+  ['호흡', '숨쉬기'], ['소동맥', '세동맥'], ['소정맥', '세정맥'],
+  ['결장', '잘록창자', '큰창자', '대장'], ['반고리뼈관', '반고리관', '막반고리관'],
+];
+function quizGlossKeys(raw) {
+  const keys = new Set();
+  for (const text of raw.split(/\s*\/\s*|\s+(?:또는|혹은)\s+|이나\s+/u)) {
+    const key = quizKey(text.replace(/^(?:주로|흔히)\s+/u, ''));
+    if (!key) continue;
+    keys.add(key);
+    const stem = key.replace(/[의증술법]$/u, '');
+    if (stem.length >= 2) keys.add(stem);
+  }
+  quizEquivalentGlosses.forEach((group, i) => { if (group.some(k => keys.has(k))) keys.add(`@${i}`); });
+  return keys;
+}
+const quizIntersects = (a, b) => [...a].some(t => b.has(t));
+function quizClash(a, b) {
+  return a.w.id === b.w.id || quizIntersects(a.glosses, b.glosses) ||
+    [...a.aliases].some(t => b.aliases.has(t) || b.aliases.has(t + 's') || (t.endsWith('s') && b.aliases.has(t.slice(0, -1))));
+}
+function makeQuizBank(words) {
+  const entries = [], formRows = new Map(), byChapter = new Map(), byKind = new Map();
+  const index = (map, key, row) => { if (!map.has(key)) map.set(key, []); map.get(key).push(row); };
+  const scope = (row, t) => `${row.w.c}:${row.kind}:${quizKey(t)}`;
+  for (const w of words) {
+    const forms = toks(w.e), aliases = new Set(forms.map(quizKey).filter(Boolean)), glosses = quizGlossKeys(w.k);
+    if (!aliases.size || !glosses.size) continue;
+    const types = new Map();
+    for (const t of forms) if (quizKey(t)) index(types, KIND(t) || QUIZ_TERM, t);
+    for (const [kind, same] of types) {
+      const row = { w, kind, aliases, glosses, forms: same };
+      entries.push(row); for (const t of same) index(formRows, scope(row, t), row);
+    }
+  }
+  for (const row of entries) {
+    // 예: AV 대신 arteriovenous 또는 atrioventricular를 쓴다.
+    row.en = row.forms.find(t => formRows.get(scope(row, t)).every(v => v === row || quizIntersects(row.glosses, v.glosses)));
+    if (!row.en) continue;
+    index(byChapter, row.w.c, row); index(byKind, row.kind, row);
+  }
+  return { byChapter, byKind };
+}
+function quizPickFour(candidates, n = 4) {
+  if (!n) return [];
+  for (let i = 0; i <= candidates.length - n; i++) {
+    const v = candidates[i];
+    if (n === 1) return [v];
+    const rest = quizPickFour(candidates.slice(i + 1).filter(p => !quizClash(v, p)), n - 1);
+    if (rest) return [v, ...rest];
+  }
+  return null;
+}
+function quizOptions(bank, entry, shuffle) {
+  const same = [], other = [];
+  for (const v of bank.byKind.get(entry.kind) || []) {
+    if (!quizClash(entry, v)) (v.w.c === entry.w.c ? same : other).push(v);
+  }
+  const local = shuffle ? mixed(same) : same;
+  const safe = quizPickFour(local) || quizPickFour(local.concat(shuffle ? mixed(other) : other));
+  return safe && (shuffle ? mixed([entry, ...safe]) : [entry, ...safe]);
+}
+let vocabularyBank;
+const vocabularyTargets = new Map();
+function quizTargets(c) {
+  vocabularyBank ||= makeQuizBank(WORDS);
+  if (!vocabularyTargets.has(c)) {
+    const ids = new Map();
+    for (const row of vocabularyBank.byChapter.get(c) || []) {
+      if (!quizOptions(vocabularyBank, row, false)) continue;
+      if (!ids.has(row.w.id)) ids.set(row.w.id, []);
+      ids.get(row.w.id).push(row);
+    }
+    vocabularyTargets.set(c, [...ids.values()]);
+  }
+  return vocabularyTargets.get(c);
+}
+const quizPrompt = (row, dir) => dir === 'e2k' ? row.en : row.w.k;
+const quizAnswer = (row, dir) => dir === 'e2k' ? row.w.k : row.en;
+const quizDirections = [['mix', '두 방향 섞기'], ['e2k', '의학용어 → 뜻'], ['k2e', '뜻 → 의학용어']];
+const quizPrefs = { dir: 'mix', count: '10' };
+const vocabularyRuns = new Map();
+function showVocabularyQuiz(focus, top = false) {
+  renderAll();
+  if (top) window.scrollTo(0, 0);
+  const x = $(focus); if (!x) return;
+  x.focus({ preventScroll: true });
+  if (!top && x.getBoundingClientRect().bottom > window.innerHeight) x.scrollIntoView({ block: 'nearest' });
+}
+function quizBegin(retry) {
+  let targets;
+  if (retry) targets = mixed(retry);
+  else {
+    const rows = quizTargets(chapter), n = Number(quizPrefs.count) || rows.length, first = randInt(2);
+    targets = mixed(rows).slice(0, n).map((choices, i) => ({
+      entry: choices[randInt(choices.length)],
+      dir: quizPrefs.dir === 'mix' ? ((i + first) % 2 ? 'e2k' : 'k2e') : quizPrefs.dir,
+    }));
+  }
+  const items = targets.map(({ entry, dir }) => {
+    const options = quizOptions(vocabularyBank, entry, true);
+    return options && { entry, dir, options, correct: options.indexOf(entry) };
+  }).filter(Boolean);
+  if (!items.length) return;
+  vocabularyRuns.set(chapter, { items, pos: 0, answers: [] });
+  showVocabularyQuiz('vqPrompt', true);
+}
+function exitVocabularyQuiz() {
+  const c = chapter, run = vocabularyRuns.get(c);
+  const leave = () => { vocabularyRuns.delete(c); showVocabularyQuiz('vqTitle', true); };
+  if (!run || !run.answers.length) leave();
+  else askReset('지금까지 고른 답이 지워져요.', leave, { title: '퀴즈를 그만 풀까요?', yes: '그만 풀기' });
+}
+function quizSelect(id, label, options, selected, change) {
+  const wrap = el('label', 'vq-field'), select = el('select', 'vq-select');
+  select.id = id;
+  for (const [val, text] of options) { const opt = el('option', '', text); opt.value = val; select.append(opt); }
+  select.value = selected; select.addEventListener('change', () => change(select.value));
+  wrap.append(el('span', '', label), select); return wrap;
+}
+function vocabularySetup(box) {
+  const n = quizTargets(chapter).length, title = el('h2', 'vq-title', '단어별 퀴즈');
+  title.id = 'vqTitle'; title.tabIndex = -1; box.append(title);
+  if (!n) { box.append(el('p', 'vq-copy', '이 분류에서는 서로 다른 보기 5개를 만들 수 없어요. 다른 분류를 골라 주세요.')); return; }
+  box.append(el('p', 'vq-copy', '뜻이나 의학용어를 보고 보기 5개 중 정답 하나를 고르세요.'));
+  const counts = [10, 20].filter(v => v < n).map(v => [String(v), `${v}문제`]); counts.push(['all', `전체 ${n}문제`]);
+  const selected = counts.some(([val]) => val === quizPrefs.count) ? quizPrefs.count : 'all';
+  quizPrefs.count = selected;
+  const controls = el('div', 'vq-settings');
+  controls.append(quizSelect('vqDir', '출제 방향', quizDirections, quizPrefs.dir, v => { quizPrefs.dir = v; }),
+    quizSelect('vqCount', '문제 수', counts, selected, v => { quizPrefs.count = v; }));
+  const go = mk('퀴즈 시작', () => quizBegin(), { cls: 'vq-primary', id: 'vqStart' });
+  const actions = el('div', 'vq-actions'); actions.append(go); box.append(controls, actions);
+  box.append(el('p', 'vq-note', '같은 분류와 유형의 보기가 부족하면 다른 분류에서 같은 유형을 골라요.'));
+}
+function selectVocabularyAnswer(i) {
+  const run = vocabularyRuns.get(chapter), item = run?.items[run.pos];
+  if (!modal.hidden || !item?.options[i] || run.answers.length !== run.pos) return;
+  run.answers.push(i); showVocabularyQuiz('vqNext');
+}
+function vocabularyQuestion(box, run) {
+  const n = run.pos, item = run.items[n], { dir, entry, options, correct } = item, answer = run.answers[n], checked = answer !== undefined;
+  const label = el('p', 'vq-type', entry.kind === QUIZ_TERM
+    ? (dir === 'e2k' ? '뜻 고르기' : '의학용어 고르기')
+    : `${entry.kind} · ${dir === 'e2k' ? '뜻 고르기' : '용어 고르기'}`);
+  const prompt = el('h2', 'vq-prompt', quizPrompt(entry, dir));
+  prompt.id = 'vqPrompt'; prompt.tabIndex = -1; if (dir === 'e2k') prompt.lang = 'en';
+  const group = el('div', 'vq-choices'); group.setAttribute('role', 'group'); group.setAttribute('aria-labelledby', prompt.id);
+  options.forEach((v, i) => {
+    const b = el('button', 'vq-choice'); b.type = 'button'; b.disabled = checked;
+    const num = el('span', 'vq-num', String(i + 1)), text = el('span', 'vq-choice-text', quizAnswer(v, dir));
+    num.setAttribute('aria-hidden', 'true'); if (dir === 'k2e') text.lang = 'en';
+    b.append(num, text);
+    if (checked && (i === correct || i === answer)) {
+      b.classList.add(i === correct ? 'vq-right' : 'vq-wrong');
+      b.append(el('span', 'vq-mark', i === correct ? '정답' : '내 오답'));
+    }
+    b.addEventListener('click', () => selectVocabularyAnswer(i)); group.append(b);
+  });
+  const actions = el('div', 'vq-actions vq-question-actions');
+  const next = mk(n + 1 < run.items.length ? '다음 문제' : '결과 보기', () => {
+    if (!checked || run.pos !== n) return;
+    run.pos++; showVocabularyQuiz(run.pos === run.items.length ? 'vqTitle' : 'vqPrompt', true);
+  }, { cls: 'vq-primary', id: 'vqNext', disabled: !checked });
+  if (checked) {
+    const right = answer === correct, feedback = el('p', `vq-feedback ${right ? 'vq-good' : 'vq-bad'}`, right ? '정답이에요.' : '틀렸어요. 정답을 확인해 보세요.');
+    feedback.id = 'vqFeedback'; next.setAttribute('aria-describedby', feedback.id); actions.append(feedback);
+  }
+  actions.append(next); box.append(label, prompt, group, actions);
+}
+function vocabularyResult(box, run) {
+  const wrong = run.items.flatMap((q, i) => run.answers[i] !== q.correct ? [{ ...q, i, picked: run.answers[i] }] : []);
+  const n = run.items.length, right = n - wrong.length, rate = (100 * right / n).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+  const title = el('h2', 'vq-title', '퀴즈 결과'); title.id = 'vqTitle'; title.tabIndex = -1;
+  const stats = el('dl', 'vq-stats');
+  for (const [label, v] of [['정답률', `${rate}%`], ['정답', `${right}개`], ['오답', `${wrong.length}개`]]) {
+    const item = el('div', 'vq-stat'); item.append(el('dt', '', label), el('dd', '', v)); stats.append(item);
+  }
+  box.append(title, el('p', 'vq-copy', `${n}문제를 모두 풀었어요.`), stats);
+  const actions = el('div', 'vq-actions');
+  if (wrong.length) actions.append(mk('틀린 문제 다시 풀기', () => quizBegin(wrong), { cls: 'vq-primary', id: 'vqRetry' }));
+  actions.append(mk('새 퀴즈', () => { vocabularyRuns.delete(chapter); showVocabularyQuiz('vqTitle', true); }, { id: 'vqNew' }));
+  box.append(actions);
+  if (!wrong.length) { box.append(el('p', 'vq-copy vq-good', '모두 맞혔어요.')); return; }
+  const list = el('ol', 'vq-review');
+  for (const q of wrong) {
+    const li = el('li', 'vq-review-item'), prompt = el('h4', '', `${q.i + 1}. ${quizPrompt(q.entry, q.dir)}`);
+    const pair = el('dl', 'vq-review-answers');
+    for (const [label, v] of [['정답', q.entry], ['내 답', q.options[q.picked]]]) {
+      const value = el('dd', '', quizAnswer(v, q.dir)); if (q.dir === 'k2e') value.lang = 'en';
+      pair.append(el('dt', '', label), value);
+    }
+    li.append(prompt, pair); list.append(li);
+  }
+  box.append(el('h3', 'vq-review-title', '틀린 단어'), list);
+}
+function renderVocabularyQuiz(view) {
+  const wrap = el('section', 'word-quiz'), box = el('div', 'vq-box'), run = vocabularyRuns.get(chapter);
+  wrap.setAttribute('aria-label', '단어별 퀴즈'); wrap.append(box); view.append(wrap);
+  if (!run) { setStatus('', ''); vocabularySetup(box); }
+  else if (run.pos < run.items.length) { setStatus(`${run.pos + 1} / ${run.items.length} 문제`, ''); vocabularyQuestion(box, run); }
+  else { setStatus('퀴즈 완료', ''); vocabularyResult(box, run); }
+}
+document.addEventListener('keydown', e => {
+  if (mode !== 'quiz' || !modal.hidden || e.isComposing || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (/^[1-5]$/.test(e.key) && document.querySelector('.vq-choice:not(:disabled)') && !e.target.closest?.('select, input, textarea, details[open]')) {
+    e.preventDefault(); selectVocabularyAnswer(Number(e.key) - 1);
+  }
 });
 
 /* 기출문제 */

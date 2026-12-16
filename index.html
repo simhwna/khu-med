@@ -172,6 +172,8 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .hint .mn-line .hint-line { flex: 1 1 auto; min-width: 0; }
 .hint .mn-like, .word-hint .mn-like { margin-block: -6px; }
 .word-hint .mn-line .hint-line { min-width: 0; }
+.hint .mn-line + .mn-line { margin-top: 4px; }
+.word-hint .mn-line + .mn-line { margin-top: 3px; }
 .flash-years { color: var(--muted); font-size: .75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .flash-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 32px; padding: 0 8px 6px 16px; }
 .flash-foot.solo { justify-content: center; min-height: 0; padding: 0 12px 10px; }
@@ -191,12 +193,6 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .mn-more svg { transition: transform .15s; }
 .mn-more[aria-expanded=true] svg { transform: rotate(180deg); }
 .mn-add[aria-expanded=true] { background: var(--pale); color: var(--accent); }
-.mn-panel { display: grid; gap: 6px; margin: 0 12px; padding: 10px 0 12px; border-top: 1px solid var(--line); text-align: left; }
-.mn-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px; padding: 4px 2px 4px 12px; border-radius: var(--radius); background: var(--hover); line-height: 1.6; }
-.mn-item.mine { box-shadow: inset 3px 0 0 var(--accent); }
-.mn-body { display: grid; gap: 3px; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; }
-.mn-body:only-child { padding-right: 10px; }
-.mine-tag { justify-self: start; padding: 0 7px; border-radius: 999px; background: var(--pale); color: var(--accent); font-size: .75rem; font-weight: 600; line-height: 1.6; }
 .mn-editor { display: grid; gap: 8px; margin: 0 12px 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); text-align: left; }
 .mn-ed-title { margin: 0; font-size: var(--caption-size); font-weight: 650; }
 .mn-field { display: grid; gap: 3px; }
@@ -306,7 +302,7 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   .flash-back { min-height: 120px; margin-inline: 12px; }
   .hint .mn-like, .word-hint .mn-like { margin-block: -10px; }
   .flash-foot { padding-left: 12px; }
-  .mn-panel, .mn-editor { margin-inline: 8px; }
+  .mn-editor { margin-inline: 8px; }
   .flash-front { font-size: 1.45rem; }
   .flash-answer { font-size: 1.35rem; }
 }
@@ -463,6 +459,8 @@ function lineList(w, i) {
   return out.sort((a, b) => b.n - a.n || (a.ai !== b.ai ? (a.ai ? 1 : -1) : b.at - a.at));
 }
 const mnAll = w => toks(w.e).map((_, i) => lineList(w, i));
+/* 펼치면 다른 연상법도 대표 연상법 바로 아래에 같은 모양으로 이어서 보여 준다 */
+const shownLines = (w, ls) => (FB && openSet().has(w.id) ? ls : ls.slice(0, 1));
 const otherN = lists => lists.reduce((s, ls) => s + Math.max(0, ls.length - 1), 0);
 function lineEl(m, tag = 'span') {
   if (!m.ai) return el(tag, 'hint-line user-line', m.text);
@@ -579,13 +577,6 @@ function likeBtn(m) {
   const b = ib('mn-like', 'heart', `좋아요 ${m.n}개`, () => toggleLike(m.k, m.mid), m.n ? String(m.n) : '');
   b.setAttribute('aria-pressed', String(likedMe(m.k, m.mid))); b.id = `like-${m.k}-${m.mid}`; return b;
 }
-function mnItem(m, term) {
-  const it = el('div', 'mn-item' + (m.mine ? ' mine' : '')), body = el('div', 'mn-body');
-  if (m.mine) body.append(el('span', 'mine-tag', '내 연상법'));
-  if (term) body.append(el('span', 'hint-term', term));
-  body.append(lineEl(m)); it.append(body); const lb = likeBtn(m); if (lb) it.append(lb); return it;
-}
-function othersInto(box, w, lists) { const ts = toks(w.e); lists.forEach((ls, i) => { for (const m of ls.slice(1)) box.append(mnItem(m, ts.length > 1 ? ts[i] : '')); }); return box; }
 function toggleOpen(w, fid) { const o = openSet(); if (o.has(w.id)) o.delete(w.id); else o.add(w.id); renderView(); focusId(fid); }
 function openEditor(w, fid) {
   if (mnUI.edit === w.id) { closeEditor(); return; }
@@ -659,8 +650,8 @@ function listTools(w, nOther) {
   const b = ib('mn-more', 'chev', `${w.k} 연상법 ${open ? '접기' : '펼치기'}`, () => toggleOpen(w, id), nOther ? `+${nOther}` : '');
   b.id = id; b.setAttribute('aria-expanded', String(open)); t.append(b); return t;
 }
-function listPanel(w, lists) {
-  const p = othersInto(el('div', 'word-panel'), w, lists);
+function listPanel(w) {
+  const p = el('div', 'word-panel');
   if (mnUI.edit === w.id) p.append(mnEditor(w));
   else {
     const mine = allMine(w), id = `mnAdd-${w.id}`, b = el('button', 'mn-cta'); b.type = 'button'; b.id = id;
@@ -872,18 +863,17 @@ function renderCards(view) {
     const back = el('div', 'flash-back');
     if (k2e) {
       back.append(el('span', 'flash-side', '의학용어'));
-      ts.forEach((t, i) => { const blk = el('div', 'term-block'); blk.append(el('span', 'flash-answer', t)); if (lists[i][0]) blk.append(mnLineRow(lists[i][0])); back.append(blk); });
+      ts.forEach((t, i) => { const blk = el('div', 'term-block'); blk.append(el('span', 'flash-answer', t)); for (const m of shownLines(w, lists[i])) blk.append(mnLineRow(m)); back.append(blk); });
     } else {
       back.append(el('span', 'flash-side', '뜻'), means('flash-answer', w.k));
       const hb = el('div', 'hint');
-      ts.forEach((t, i) => { const m = lists[i][0]; if (!m) return; const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t)); row.append(mnLineRow(m)); hb.append(row); });
+      ts.forEach((t, i) => { if (!lists[i][0]) return; const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t)); for (const m of shownLines(w, lists[i])) row.append(mnLineRow(m)); hb.append(row); });
       if (hb.childNodes.length) back.append(hb);
     }
     back.addEventListener('click', e => { if (!tapOnBase(e) && !e.target.closest('button, .mn-like')) flipCard(); });
     box.append(back);
     const years = Array.isArray(w.y) && w.y.length ? el('span', 'flash-years', `기출 ${w.y.join(' · ')}`) : null;
     if (years || FB) { const foot = el('div', 'flash-foot' + (FB ? '' : ' solo')); foot.append(years || el('span')); if (FB) foot.append(cardTools(w, nOther)); box.append(foot); }
-    if (FB && nOther && openSet().has(w.id)) box.append(othersInto(el('div', 'mn-panel'), w, lists));
     if (FB && mnUI.edit === w.id) box.append(mnEditor(w));
   }
   const judge = el('div', 'flash-row two');
@@ -1021,12 +1011,12 @@ function wordRow(w) {
   const lists = mnAll(w), nOther = otherN(lists);
   const row = el('article', 'card word-row' + (FB ? ' has-tools' : '')), terms = el('div', 'word-terms');
   toks(w.e).forEach((t, i) => {
-    const tr = el('div', 'term-row'), side = el('div', 'word-hint'), m = lists[i][0];
-    if (m) side.append(mnLineRow(m));
+    const tr = el('div', 'term-row'), side = el('div', 'word-hint');
+    for (const m of shownLines(w, lists[i])) side.append(mnLineRow(m));
     tr.append(el('div', 'word-e', t), side); terms.append(tr);
   });
   row.append(el('div', 'word-k', w.k), terms);
-  if (FB) { row.append(listTools(w, nOther)); if (openSet().has(w.id)) row.append(listPanel(w, lists)); }
+  if (FB) { row.append(listTools(w, nOther)); if (openSet().has(w.id)) row.append(listPanel(w)); }
   return row;
 }
 

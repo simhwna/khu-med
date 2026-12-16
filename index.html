@@ -129,10 +129,9 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .vq-box { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 10px; }
 .vq-title, .vq-prompt { margin: 0; font-size: clamp(1.35rem, 3vw, 1.75rem); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .vq-copy { margin: 6px 0 0; color: var(--muted); }
-.vq-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.vq-settings { max-width: 20rem; margin-top: 20px; }
 .vq-field { display: grid; min-width: 0; gap: 6px; font-size: var(--caption-size); font-weight: 600; }
 .vq-select { min-width: 0; width: 100%; min-height: var(--tap); padding: 6px 8px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: var(--body-size)/1.4 var(--font); }
-.vq-note { margin: 12px 0 0; color: var(--muted); font-size: var(--caption-size); }
 .vq-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .vq-actions .action { min-width: 6rem; width: auto; padding: 7px 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg); }
 .vq-actions .action::before { display: none; }
@@ -151,12 +150,13 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .vq-num { color: var(--muted); text-align: center; font-size: var(--caption-size); font-variant-numeric: tabular-nums; }
 .vq-choice-text, .vq-review-item h4, .vq-review-answers dd { min-width: 0; overflow-wrap: anywhere; }
 .vq-mark { font-size: var(--caption-size); font-weight: 650; white-space: nowrap; }
+.vq-mark:empty { display: none; }
+.vq-choice.vq-picked, .vq-choice.vq-picked:hover { background: var(--pale); border-color: var(--accent); }
+.vq-picked .vq-num { color: var(--accent); font-weight: 700; }
 .vq-right { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); }
 .vq-wrong { background: var(--incorrect-bg); border-color: var(--incorrect); color: var(--incorrect); }
 .vq-question-actions { justify-content: flex-end; }
-.vq-feedback { flex: 1 1 175px; margin: 0; font-size: var(--caption-size); font-weight: 600; }
-.vq-good { color: var(--correct); }
-.vq-bad { color: var(--incorrect); }
+.vq-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .vq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
 .vq-stat { min-width: 0; padding: 9px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: #f9f8f7; text-align: center; }
 .vq-stat dt, .vq-review-answers dt { color: var(--muted); font-size: var(--caption-size); }
@@ -171,11 +171,14 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   .tab { font-size: var(--caption-size); }
   .word-quiz { padding-inline: 4px; padding-top: 10px; }
   .vq-box { padding: 14px; }
-  .vq-settings { gap: 8px; margin-top: 16px; }
+  .vq-settings { margin-top: 16px; }
   .vq-choices { margin-top: 12px; }
   .vq-choice { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; padding-inline: 7px; }
 }
-@media (forced-colors: active) { .vq-right, .vq-wrong { border: 2px solid CanvasText; } }
+@media (forced-colors: active) {
+  .vq-picked { outline: 2px solid Highlight; outline-offset: -2px; }
+  .vq-right, .vq-wrong { border: 2px solid CanvasText; }
+}
 .note { display: block; margin-top: 1px; color: var(--muted); font-size: var(--caption-size); font-weight: 400; }
 .explain { margin: 6px 6px 2px; padding: 6px 10px; border-radius: var(--radius); background: var(--hover); font-size: var(--caption-size); line-height: 1.55; }
 .explain .hint-label { font-size: .8125rem; }
@@ -908,7 +911,7 @@ function renderToolbar() {
     if (card.unknownOnly || againIn(chapter)) ctr.append(mk('모르는 것만', () => { card.unknownOnly = !card.unknownOnly; save(); renderAll(); focusId($('unknownOnly') ? 'unknownOnly' : 'cardReset'); }, { id: 'unknownOnly', toggle: true, pressed: card.unknownOnly, cls: 'toggle' }));
   } else if (mode === 'quiz') {
     const run = vocabularyRuns.get(chapter);
-    if (run && run.pos < run.items.length) ctr.append(mk('그만 풀기', exitVocabularyQuiz, { id: 'vqExit' }));
+    if (run && run.pos < run.items.length) ctr.append(mk('그만 풀기', exitVocabularyQuiz, { id: 'vqExit', disabled: run.answers.length > run.pos }));
   } else if (mode === 'exam') {
     ctr.append(
       mk('선지 섞기', () => { const s = examState(); if (s.graded) return; for (const id of s.ids) { const q = examItem.get(id); if (q.o) s.orders.set(id, shuffled(s.orders.get(id) || q.o.map((_, k) => k))); } renderView(); }, { id: 'shuffleOptions' }),
@@ -1137,23 +1140,18 @@ function quizTargets(c) {
 const quizPrompt = (row, dir) => dir === 'e2k' ? row.en : row.w.k;
 const quizAnswer = (row, dir) => dir === 'e2k' ? row.w.k : row.en;
 const quizDirections = [['mix', '두 방향 섞기'], ['e2k', '의학용어 → 뜻'], ['k2e', '뜻 → 의학용어']];
-const quizPrefs = { dir: 'mix', count: '10' };
+let quizDirection = 'mix';
 const vocabularyRuns = new Map();
-function showVocabularyQuiz(focus, top = false) {
-  renderAll();
-  if (top) window.scrollTo(0, 0);
-  const x = $(focus); if (!x) return;
-  x.focus({ preventScroll: true });
-  if (!top && x.getBoundingClientRect().bottom > window.innerHeight) x.scrollIntoView({ block: 'nearest' });
-}
+const QUIZ_FEEDBACK_MS = 700;
+function showVocabularyQuiz(focus) { renderAll(); window.scrollTo(0, 0); focusId(focus); }
 function quizBegin(retry) {
   let targets;
   if (retry) targets = mixed(retry);
   else {
-    const rows = quizTargets(chapter), n = Number(quizPrefs.count) || rows.length, first = randInt(2);
-    targets = mixed(rows).slice(0, n).map((choices, i) => ({
+    const first = randInt(2);
+    targets = mixed(quizTargets(chapter)).map((choices, i) => ({
       entry: choices[randInt(choices.length)],
-      dir: quizPrefs.dir === 'mix' ? ((i + first) % 2 ? 'e2k' : 'k2e') : quizPrefs.dir,
+      dir: quizDirection === 'mix' ? ((i + first) % 2 ? 'e2k' : 'k2e') : quizDirection,
     }));
   }
   const items = targets.map(({ entry, dir }) => {
@@ -1161,13 +1159,14 @@ function quizBegin(retry) {
     return options && { entry, dir, options, correct: options.indexOf(entry) };
   }).filter(Boolean);
   if (!items.length) return;
-  vocabularyRuns.set(chapter, { items, pos: 0, answers: [] });
-  showVocabularyQuiz('vqPrompt', true);
+  vocabularyRuns.set(chapter, { items, pos: 0, picked: null, answers: [] });
+  showVocabularyQuiz('vqPrompt');
 }
 function exitVocabularyQuiz() {
   const c = chapter, run = vocabularyRuns.get(c);
-  const leave = () => { vocabularyRuns.delete(c); showVocabularyQuiz('vqTitle', true); };
-  if (!run || !run.answers.length) leave();
+  if (!run || run.answers.length > run.pos) return;
+  const leave = () => { vocabularyRuns.delete(c); showVocabularyQuiz('vqTitle'); };
+  if (!run.answers.length && run.picked === null) leave();
   else askReset('지금까지 고른 답이 지워져요.', leave, { title: '퀴즈를 그만 풀까요?', yes: '그만 풀기' });
 }
 function quizSelect(id, label, options, selected, change) {
@@ -1181,51 +1180,57 @@ function vocabularySetup(box) {
   const n = quizTargets(chapter).length, title = el('h2', 'vq-title', '단어별 퀴즈');
   title.id = 'vqTitle'; title.tabIndex = -1; box.append(title);
   if (!n) { box.append(el('p', 'vq-copy', '이 분류에서는 서로 다른 보기 5개를 만들 수 없어요. 다른 분류를 골라 주세요.')); return; }
-  box.append(el('p', 'vq-copy', '뜻이나 의학용어를 보고 보기 5개 중 정답 하나를 고르세요.'));
-  const counts = [10, 20].filter(v => v < n).map(v => [String(v), `${v}문제`]); counts.push(['all', `전체 ${n}문제`]);
-  const selected = counts.some(([val]) => val === quizPrefs.count) ? quizPrefs.count : 'all';
-  quizPrefs.count = selected;
+  box.append(el('p', 'vq-copy', `전체 ${n}문제`));
   const controls = el('div', 'vq-settings');
-  controls.append(quizSelect('vqDir', '출제 방향', quizDirections, quizPrefs.dir, v => { quizPrefs.dir = v; }),
-    quizSelect('vqCount', '문제 수', counts, selected, v => { quizPrefs.count = v; }));
+  controls.append(quizSelect('vqDir', '출제 방향', quizDirections, quizDirection, v => { quizDirection = v; }));
   const go = mk('퀴즈 시작', () => quizBegin(), { cls: 'vq-primary', id: 'vqStart' });
   const actions = el('div', 'vq-actions'); actions.append(go); box.append(controls, actions);
-  box.append(el('p', 'vq-note', '같은 분류와 유형의 보기가 부족하면 다른 분류에서 같은 유형을 골라요.'));
-}
-function selectVocabularyAnswer(i) {
-  const run = vocabularyRuns.get(chapter), item = run?.items[run.pos];
-  if (!modal.hidden || !item?.options[i] || run.answers.length !== run.pos) return;
-  run.answers.push(i); showVocabularyQuiz('vqNext');
 }
 function vocabularyQuestion(box, run) {
-  const n = run.pos, item = run.items[n], { dir, entry, options, correct } = item, answer = run.answers[n], checked = answer !== undefined;
+  const n = run.pos, c = chapter, { dir, entry, options, correct } = run.items[n];
+  const canChoose = () => modal.hidden && mode === 'quiz' && chapter === c &&
+    vocabularyRuns.get(c) === run && run.pos === n && run.answers.length === n;
   const label = el('p', 'vq-type', entry.kind === QUIZ_TERM
     ? (dir === 'e2k' ? '뜻 고르기' : '의학용어 고르기')
     : `${entry.kind} · ${dir === 'e2k' ? '뜻 고르기' : '용어 고르기'}`);
   const prompt = el('h2', 'vq-prompt', quizPrompt(entry, dir));
   prompt.id = 'vqPrompt'; prompt.tabIndex = -1; if (dir === 'e2k') prompt.lang = 'en';
   const group = el('div', 'vq-choices'); group.setAttribute('role', 'group'); group.setAttribute('aria-labelledby', prompt.id);
-  options.forEach((v, i) => {
-    const b = el('button', 'vq-choice'); b.type = 'button'; b.disabled = checked;
-    const num = el('span', 'vq-num', String(i + 1)), text = el('span', 'vq-choice-text', quizAnswer(v, dir));
+  const choices = options.map((v, i) => {
+    const b = el('button', 'vq-choice'); b.type = 'button';
+    const num = el('span', 'vq-num', String(i + 1)), text = el('span', 'vq-choice-text', quizAnswer(v, dir)), mark = el('span', 'vq-mark');
     num.setAttribute('aria-hidden', 'true'); if (dir === 'k2e') text.lang = 'en';
-    b.append(num, text);
-    if (checked && (i === correct || i === answer)) {
-      b.classList.add(i === correct ? 'vq-right' : 'vq-wrong');
-      b.append(el('span', 'vq-mark', i === correct ? '정답' : '내 오답'));
-    }
-    b.addEventListener('click', () => selectVocabularyAnswer(i)); group.append(b);
+    b.append(num, text, mark);
+    b.addEventListener('click', () => { if (canChoose()) { run.picked = i; update(); } });
+    group.append(b); return { b, mark };
   });
   const actions = el('div', 'vq-actions vq-question-actions');
+  const grade = el('span', 'vq-live'); grade.setAttribute('role', 'status');
   const next = mk(n + 1 < run.items.length ? '다음 문제' : '결과 보기', () => {
-    if (!checked || run.pos !== n) return;
-    run.pos++; showVocabularyQuiz(run.pos === run.items.length ? 'vqTitle' : 'vqPrompt', true);
-  }, { cls: 'vq-primary', id: 'vqNext', disabled: !checked });
-  if (checked) {
-    const right = answer === correct, feedback = el('p', `vq-feedback ${right ? 'vq-good' : 'vq-bad'}`, right ? '정답이에요.' : '틀렸어요. 정답을 확인해 보세요.');
-    feedback.id = 'vqFeedback'; next.setAttribute('aria-describedby', feedback.id); actions.append(feedback);
+    if (!canChoose() || run.picked === null) return;
+    run.answers.push(run.picked); run.picked = null; update();
+    setTimeout(() => {
+      if (vocabularyRuns.get(c) !== run || run.pos !== n) return;
+      run.pos++;
+      if (mode === 'quiz' && chapter === c) showVocabularyQuiz(run.pos === run.items.length ? 'vqTitle' : 'vqPrompt');
+    }, QUIZ_FEEDBACK_MS);
+  }, { cls: 'vq-primary', id: 'vqNext' });
+  function update() {
+    const checked = run.answers.length > n, answer = checked ? run.answers[n] : run.picked;
+    choices.forEach(({ b, mark }, i) => {
+      const picked = i === answer, right = checked && i === correct, wrong = checked && picked && !right;
+      b.disabled = checked;
+      b.setAttribute('aria-pressed', String(picked));
+      b.classList.toggle('vq-picked', !checked && picked);
+      b.classList.toggle('vq-right', right);
+      b.classList.toggle('vq-wrong', wrong);
+      mark.textContent = right ? '정답' : wrong ? '내 오답' : '';
+    });
+    next.disabled = checked || answer === null;
+    const exit = $('vqExit'); if (exit) exit.disabled = checked;
+    grade.textContent = !checked ? '' : answer === correct ? '정답' : `오답. 정답: ${quizAnswer(options[correct], dir)}`;
   }
-  actions.append(next); box.append(label, prompt, group, actions);
+  actions.append(next, grade); box.append(label, prompt, group, actions); update();
 }
 function vocabularyResult(box, run) {
   const wrong = run.items.flatMap((q, i) => run.answers[i] !== q.correct ? [{ ...q, i, picked: run.answers[i] }] : []);
@@ -1235,12 +1240,12 @@ function vocabularyResult(box, run) {
   for (const [label, v] of [['정답률', `${rate}%`], ['정답', `${right}개`], ['오답', `${wrong.length}개`]]) {
     const item = el('div', 'vq-stat'); item.append(el('dt', '', label), el('dd', '', v)); stats.append(item);
   }
-  box.append(title, el('p', 'vq-copy', `${n}문제를 모두 풀었어요.`), stats);
+  box.append(title, stats);
   const actions = el('div', 'vq-actions');
   if (wrong.length) actions.append(mk('틀린 문제 다시 풀기', () => quizBegin(wrong), { cls: 'vq-primary', id: 'vqRetry' }));
-  actions.append(mk('새 퀴즈', () => { vocabularyRuns.delete(chapter); showVocabularyQuiz('vqTitle', true); }, { id: 'vqNew' }));
+  actions.append(mk('새 퀴즈', () => { vocabularyRuns.delete(chapter); showVocabularyQuiz('vqTitle'); }, { id: 'vqNew' }));
   box.append(actions);
-  if (!wrong.length) { box.append(el('p', 'vq-copy vq-good', '모두 맞혔어요.')); return; }
+  if (!wrong.length) return;
   const list = el('ol', 'vq-review');
   for (const q of wrong) {
     const li = el('li', 'vq-review-item'), prompt = el('h4', '', `${q.i + 1}. ${quizPrompt(q.entry, q.dir)}`);
@@ -1262,8 +1267,9 @@ function renderVocabularyQuiz(view) {
 }
 document.addEventListener('keydown', e => {
   if (mode !== 'quiz' || !modal.hidden || e.isComposing || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (/^[1-5]$/.test(e.key) && document.querySelector('.vq-choice:not(:disabled)') && !e.target.closest?.('select, input, textarea, details[open]')) {
-    e.preventDefault(); selectVocabularyAnswer(Number(e.key) - 1);
+  if (/^[1-5]$/.test(e.key) && !e.target.closest?.('select, input, textarea, details[open]')) {
+    const option = document.querySelectorAll('.vq-choice')[Number(e.key) - 1];
+    if (option && !option.disabled) { e.preventDefault(); option.click(); }
   }
 });
 

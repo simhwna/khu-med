@@ -617,11 +617,14 @@ function termAdd(w, i) {
   b.addEventListener('click', () => openEditor(w, i, id)); return b;
 }
 const termEdit = (w, i) => (editing(w, i) ? mnEditor(w, i) : termAdd(w, i));
-/* 카드 아래 도구: 다른 연상법 펼치기, 용어가 하나인 단어는 등록 버튼도 여기에 둔다 */
+/* 카드 아래 도구: 다른 연상법 펼치기, 용어가 하나인 단어는 등록 버튼도 여기에 둔다.
+   용어가 여럿이면 용어별 등록 버튼을 펼쳐야 보이므로, 다른 연상법이 없어도 펼치기 버튼을 둔다 */
 function cardTools(w, nOther, withAdd) {
   const t = el('div', 'mn-tools');
-  if (nOther) {
-    const open = openSet().has(w.id), b = ib('mn-more', 'chev', `다른 연상법 ${nOther}개 ${open ? '접기' : '보기'}`, () => toggleOpen(w, 'mnMore'), `다른 연상법 ${nOther}`);
+  if (nOther || !withAdd) {
+    const open = openSet().has(w.id), act = toks(w.e).every((_, i) => myLine(w, i)) ? '내 연상법 수정' : '내 연상법 등록';
+    const text = nOther ? `다른 연상법 ${nOther}` : act, label = nOther ? `다른 연상법 ${nOther}개 ${open ? '접기' : '보기'}` : `${act} 버튼 ${open ? '접기' : '보기'}`;
+    const b = ib('mn-more', 'chev', label, () => toggleOpen(w, 'mnMore'), text);
     b.id = 'mnMore'; b.setAttribute('aria-expanded', String(open)); t.append(b);
   }
   if (withAdd) {
@@ -834,14 +837,15 @@ function renderCards(view) {
   box.append(btn);
   if (card.flipped) {
     /* 좋아요 버튼을 연상법 옆에 두려고 뒷면은 카드 버튼 밖에 그린다. 빈 곳을 누르면 다시 뒤집힌다 */
-    const back = el('div', 'flash-back'), perTerm = FB && ts.length > 1;
+    /* 용어가 여럿인 단어는 펼쳤을 때만 용어마다 등록 버튼을 보여 준다 */
+    const back = el('div', 'flash-back'), perTerm = FB && ts.length > 1, termBtn = perTerm && openSet().has(w.id);
     if (k2e) {
       back.append(el('span', 'flash-side', '의학용어'));
-      ts.forEach((t, i) => { const blk = el('div', 'term-block'); blk.append(el('span', 'flash-answer', t)); for (const m of shownLines(w, lists[i])) blk.append(mnLineRow(m)); if (perTerm) blk.append(termEdit(w, i)); back.append(blk); });
+      ts.forEach((t, i) => { const blk = el('div', 'term-block'); blk.append(el('span', 'flash-answer', t)); for (const m of shownLines(w, lists[i])) blk.append(mnLineRow(m)); if (termBtn) blk.append(termEdit(w, i)); back.append(blk); });
     } else {
       back.append(el('span', 'flash-side', '뜻'), means('flash-answer', w.k));
       const hb = el('div', 'hint');
-      ts.forEach((t, i) => { if (!lists[i][0] && !perTerm) return; const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t)); for (const m of shownLines(w, lists[i])) row.append(mnLineRow(m)); if (perTerm) row.append(termEdit(w, i)); hb.append(row); });
+      ts.forEach((t, i) => { if (!lists[i][0] && !termBtn) return; const row = el('div', 'hint-row'); if (ts.length > 1) row.append(el('span', 'hint-term', t)); for (const m of shownLines(w, lists[i])) row.append(mnLineRow(m)); if (termBtn) row.append(termEdit(w, i)); hb.append(row); });
       if (hb.childNodes.length) back.append(hb);
     }
     back.addEventListener('click', e => { if (!tapOnBase(e) && !e.target.closest('button, .mn-like, .mn-editor')) flipCard(); });

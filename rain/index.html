@@ -300,9 +300,9 @@ function removeDrop(d, cls, ms) {
   setTimeout(() => d.node.remove(), ms);
   if (!G.drops.length) G.spawnT = Math.min(G.spawnT, 0.55);
 }
-function hit(d) {
+function hit(d, shortcut) {
   G.correct++;
-  if (d.stage === 1) {
+  if (d.stage === 1 && !shortcut) {
     d.stage = 2; d.node.dataset.stage = '2';
     pulse(d.node, 'turn');
     note(`${TYPES[G.order[0]].label} 입력 완료. 이제 빗방울의 ${TYPES[G.order[1]].object} 입력하세요.`, 'good');
@@ -318,7 +318,8 @@ function hit(d) {
     G.level++; bannerEl.textContent = `레벨 ${G.level}`; pulse(bannerEl, 'show');
     clearTimeout(bannerTimer); bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), 1200);
   }
-  note(G.combo > 1 ? `${G.combo} 콤보 · +${gain}점` : `정답 · +${gain}점`, 'good'); hud();
+  const result = shortcut ? '바로 정답' : '정답';
+  note(G.combo > 1 ? `${G.combo} 콤보 · +${gain}점` : `${result} · +${gain}점`, 'good'); hud();
 }
 function land(d) {
   G.lives--; G.combo = 0; G.missed.set(d.word.id, d.word);
@@ -352,12 +353,16 @@ function submitNow() {
   const otherLayout = (word, type) => keySeq && (type === TERM
     ? fromHangul && word.answers[TERM].includes(keySeq.toLowerCase())
     : fromLatin && word.meaningKeys.includes(keySeq));
-  const matches = (word, type) => exact(word, type) || otherLayout(word, type);
-  const d = G.drops.find(o => exact(o.word, G.order[o.stage - 1])) || G.drops.find(o => otherLayout(o.word, G.order[o.stage - 1]));
-  if (d) { input.classList.remove('shake'); hit(d); return; }
+  const resolve = accepts => {
+    const visible = G.drops.find(o => accepts(o.word, G.order[o.stage - 1]));
+    if (visible) return [visible, false];
+    const shortcut = G.drops.find(o => o.stage === 1 && accepts(o.word, G.order[1]));
+    return shortcut ? [shortcut, true] : null;
+  };
+  const answer = resolve(exact) || resolve(otherLayout);
+  if (answer) { input.classList.remove('shake'); hit(...answer); return; }
   G.wrong++; G.combo = 0; pulse(input, 'shake');
-  if (G.drops.some(o => o.stage === 1 && matches(o.word, G.order[1]))) note(`먼저 빗방울의 ${TYPES[G.order[0]].object} 입력하세요.`, 'bad');
-  else if (G.drops.some(o => o.stage === 2 && matches(o.word, G.order[0]))) note(`이제 빗방울의 ${TYPES[G.order[1]].object} 입력하세요.`, 'bad');
+  if (G.drops.some(o => o.stage === 2 && (exact(o.word, G.order[0]) || otherLayout(o.word, G.order[0])))) note(`이제 빗방울의 ${TYPES[G.order[1]].object} 입력하세요.`, 'bad');
   else note('떨어지는 빗방울에서 맞는 단어를 찾지 못했어요.', 'bad');
 }
 input.addEventListener('compositionstart', () => { composing = true; });
@@ -436,9 +441,11 @@ function panelStart(box) {
   swap.setAttribute('aria-describedby', orderValue.id);
   orderControl.append(el('span', 'setting-label', '입력 순서'), orderValue, swap);
   const rules = el('ol', 'steps');
+  const shortcutHint = el('p', 'rules'); shortcutHint.id = 'shortcutHint';
   const renderOrder = () => {
     const order = ORDERS[P.order];
     orderValue.textContent = orderText(order);
+    shortcutHint.textContent = `1단계에서 ${TYPES[order[1]].object} 바로 입력하면 빗방울이 사라져요.`;
     rules.replaceChildren(...order.map((type, i) => {
       const stage = i + 1, { label, object } = TYPES[type], li = el('li');
       li.append(el('span', `badge badge-${stage}`, `${stage} ${label}`), el('span', '', i === 0 ? `떨어지는 ${object} 입력하세요.` : `바뀐 ${object} 입력해 없애세요.`));
@@ -459,7 +466,7 @@ function panelStart(box) {
   select.addEventListener('change', () => { P.category = select.value; save(); updateBest(); }); updateBest();
   picker.append(label, select, best);
   const buttons = el('div', 'btns'); buttons.append(button('시작', start, 'startBtn', true));
-  box.append(orderControl, rules, el('p', 'rules', 'Enter나 입력 버튼으로 답을 내세요. 바닥에 닿으면 목숨이 하나 줄어요.'), picker, buttons);
+  box.append(orderControl, rules, shortcutHint, el('p', 'rules', 'Enter나 입력 버튼으로 답을 내세요. 바닥에 닿으면 목숨이 하나 줄어요.'), picker, buttons);
 }
 function panelPause(box) {
   const buttons = el('div', 'btns');
